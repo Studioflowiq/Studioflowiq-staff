@@ -3,6 +3,10 @@ name: iPad account screen
 ---
 - launchApp:
     clearState: true
+- extendedWaitUntil:
+    visible: "Continue"
+    timeout: 30000
+- tapOn: "Continue"
 - runFlow:
     when:
       notVisible: "Welcome back."
@@ -13,6 +17,10 @@ name: iPad account screen
             text: ".*Account & sign in.*"
           direction: DOWN
       - tapOn: ".*Account & sign in.*"
+- extendedWaitUntil:
+    visible: "Continue"
+    timeout: 30000
+- tapOn: "Continue"
 - extendedWaitUntil:
     visible: "Welcome back."
     timeout: 45000
@@ -26,3 +34,16 @@ name: iPad account screen
 - tapOn: "Sign in"
 - assertVisible: "Welcome back."
 - takeScreenshot: ipad-sign-in
+- tapOn: "you@example.com"
+- inputText: ${MAESTRO_REVIEW_EMAIL}
+- tapOn: "Your password"
+- inputText: ${MAESTRO_REVIEW_PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    index: 1
+- extendedWaitUntil:
+    notVisible: "Welcome back."
+    timeout: 45000
+- assertVisible: ".*Trip [Cc]alculator.*"
+- takeScreenshot: ipad-authenticated
