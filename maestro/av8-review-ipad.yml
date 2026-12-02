@@ -45,5 +45,7 @@ name: iPad account screen
 - extendedWaitUntil:
     notVisible: "Welcome back."
     timeout: 45000
-- assertVisible: ".*Trip [Cc]alculator.*"
+- extendedWaitUntil:
+    visible: "Add airport stop"
+    timeout: 20000
 - takeScreenshot: ipad-authenticated
