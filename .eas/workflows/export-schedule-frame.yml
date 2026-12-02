@@ -1,11 +1,6 @@
 name: Export a simulator recording frame
 on:
-  workflow_dispatch:
-    inputs:
-      session_id:
-        description: Completed iOS simulator session in this FlytFlow project
-        required: true
-        type: string
+  workflow_dispatch: {}
 permissions:
   account:
     role: runner
@@ -14,8 +9,6 @@ jobs:
     name: Export the recorded schedule at its original resolution
     runs_on: linux-medium
     environment: development
-    env:
-      RECORDING_SESSION: ${{ inputs.session_id }}
     steps:
       - name: Extract the final device frame
         run: |
@@ -28,33 +21,20 @@ jobs:
             export PATH="$workdir/node_modules/@ffmpeg-installer/linux-x64:$PATH"
           fi
           python3 - <<'PY'
-          import json
           import os
           import pathlib
           import struct
           import subprocess
-          import urllib.request
-          import uuid
+          import urllib.parse
 
-          session_id = str(uuid.UUID(os.environ["RECORDING_SESSION"]))
-          request = urllib.request.Request(
-              "https://api.expo.dev/v2/device-run-sessions/" + session_id,
-              headers={"Authorization": "Bearer " + os.environ["EXPO_TOKEN"]},
-          )
-          with urllib.request.urlopen(request, timeout=30) as response:
-              session = json.load(response)["data"]
-          if not session["url"].startswith("https://expo.dev/accounts/studioflowiq-team/projects/flytflow/"):
-              raise SystemExit("The session does not belong to this FlytFlow project.")
-          if session.get("platform") != "ios" or session.get("status") != "stopped":
-              raise SystemExit("A completed iOS session is required.")
-          videos = [a for a in session["artifacts"] if a["filename"].lower().endswith(".mp4")]
-          if not videos:
-              raise SystemExit("No recorded simulator video was found.")
-          video = max(videos, key=lambda a: a.get("fileSizeBytes") or 0)
+          recording = os.environ["FLYTFLOW_REVIEW_RECORDING"]
+          location = urllib.parse.urlsplit(recording)
+          if location.scheme != "https" or location.netloc != "expo.dev" or not location.path.startswith("/device-run-sessions/artifacts/"):
+              raise SystemExit("A project-provided Expo recording reference is required.")
           output = pathlib.Path("FlytFlow-iPhone-Schedule.png")
           result = subprocess.run(
               ["ffmpeg", "-nostdin", "-loglevel", "quiet", "-rw_timeout", "60000000",
-               "-sseof", "-3", "-i", video["downloadUrl"], "-map", "0:v:0",
+               "-sseof", "-3", "-i", recording, "-map", "0:v:0",
                "-frames:v", "1", "-pix_fmt", "rgb24", "-y", str(output)],
               timeout=480, check=False,
           )
