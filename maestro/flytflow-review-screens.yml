@@ -1,0 +1,26 @@
+appId: com.flytflow.app
+name: Flight school workspace screenshots
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Email address"
+    timeout: 45000
+- tapOn: "Email address"
+- inputText: "${MAESTRO_REVIEW_EMAIL}"
+- tapOn: "Password"
+- inputText: "${MAESTRO_REVIEW_PASSWORD}"
+- hideKeyboard
+- scrollUntilVisible:
+    element: "Open your flight deck"
+- tapOn: "Open your flight deck"
+- extendedWaitUntil:
+    visible: "A clearer day ahead."
+    timeout: 60000
+- takeScreenshot: 01-home
+- tapOn: "Schedule"
+- assertVisible: "Your visual flight schedule."
+- takeScreenshot: 02-schedule
+- tapOn: "Fleet"
+- assertVisible: "Your fleet, in focus."
+- takeScreenshot: 03-fleet
