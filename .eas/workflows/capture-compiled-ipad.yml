@@ -1,0 +1,115 @@
+name: Capture the signed-in iPad workspace
+on:
+  workflow_dispatch: {}
+permissions:
+  account:
+    role: runner
+jobs:
+  ipad:
+    runs_on: macos-medium
+    environment: preview
+    steps:
+      - name: Check the dedicated review account
+        run: |
+          python3 - <<'PY'
+          import os
+          value = os.environ.get("MAESTRO_REVIEW_PASSWORD", "").strip()
+          if not value or "redacted" in value.casefold() or set(value) <= {"*", "∗", "•"}:
+              raise SystemExit("The private FlytFlow review password is empty or masked. Enter the dedicated account password in the preview setting MAESTRO_REVIEW_PASSWORD.")
+          print("The private password setting is populated.")
+          PY
+      - name: Install the compiled FlytFlow simulator app
+        run: |
+          set -eu
+          umask 077
+          mkdir -p device-test/app device-test/screens
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import shutil
+          import subprocess
+          import tarfile
+          import urllib.parse
+          import urllib.request
+
+          url = os.environ["FLYTFLOW_QA_SIMULATOR_ARCHIVE"]
+          parsed = urllib.parse.urlsplit(url)
+          if parsed.scheme != "https" or parsed.netloc != "expo.dev" or not parsed.path.startswith("/artifacts/"):
+              raise SystemExit("The private simulator archive reference is missing or invalid.")
+          archive = pathlib.Path("device-test/simulator.tar.gz")
+          try:
+              with urllib.request.urlopen(url, timeout=100) as source, archive.open("wb") as destination:
+                  shutil.copyfileobj(source, destination)
+          except OSError:
+              raise SystemExit("Expo could not deliver the compiled simulator archive.")
+          with tarfile.open(archive, "r:gz") as source:
+              source.extractall("device-test/app", filter="data")
+          apps = list(pathlib.Path("device-test/app").glob("**/*.app"))
+          import plistlib
+          app = next((p for p in apps if (p / "Info.plist").is_file() and plistlib.loads((p / "Info.plist").read_bytes()).get("CFBundleIdentifier") == "com.flytflow.app"), None)
+          if not app:
+              raise SystemExit("The compiled archive does not contain the FlytFlow app.")
+          devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "--json"]))["devices"]
+          choices = [(name, d) for name, group in devices.items() if ".iOS-" in name for d in group if d["name"].startswith("iPad Pro") and ('12.9' in d["name"] or '13-inch' in d["name"])]
+          if not choices:
+              raise SystemExit("This runner has no compatible large iPad Pro.")
+          runtime, device = sorted(choices, key=lambda item: ("12.9" in item[1]["name"], item[0], item[1]["name"]), reverse=True)[0]
+          udid = device["udid"]
+          pathlib.Path("device-test/udid").write_text(udid)
+          if device["state"] != "Booted":
+              subprocess.run(["xcrun","simctl","boot",udid],check=True)
+          subprocess.run(["xcrun","simctl","bootstatus",udid,"-b"],check=True)
+          subprocess.run(["xcrun","simctl","install",udid,str(app)],check=True)
+          subprocess.run(["xcrun","simctl","status_bar",udid,"override","--time","9:41","--batteryState","charged","--batteryLevel","100"],check=False)
+          print("Installed FlytFlow on " + device["name"] + ".")
+          PY
+      - name: Sign in and capture the scheduling and fleet tabs
+        run: |
+          set -eu
+          umask 077
+          if ! command -v maestro >/dev/null; then
+            brew install mobile-dev-inc/tap/maestro
+          fi
+          cat > device-test/workspace.yaml <<'FLOW'
+          appId: com.flytflow.app
+          name: FlytFlow App Review iPad screenshots
+          ---
+          - launchApp
+          - extendedWaitUntil:
+              visible: "Email address"
+              timeout: 45000
+          - tapOn: "Email address"
+          - inputText: "owner-demo@flytflow.com"
+          - tapOn: "Password"
+          - inputText: "${MAESTRO_REVIEW_PASSWORD}"
+          - hideKeyboard
+          - scrollUntilVisible:
+              element: "Open your flight deck"
+          - tapOn: "Open your flight deck"
+          - extendedWaitUntil:
+              visible: "Schedule"
+              timeout: 60000
+          - tapOn: "Schedule"
+          - assertVisible: "Fleet"
+          - takeScreenshot: FlytFlow-iPad-Schedule
+          - tapOn: "Fleet"
+          - assertVisible: "Schedule"
+          - takeScreenshot: FlytFlow-iPad-Fleet
+          FLOW
+          udid=$(cat device-test/udid)
+          if ! maestro --device "$udid" test --test-output-dir "$PWD/device-test/results" device-test/workspace.yaml > "$TMPDIR/flytflow-maestro.log" 2>&1; then
+            echo "The native test could not finish sign-in and reach Schedule and Fleet on this iPad."
+            exit 1
+          fi
+          for name in FlytFlow-iPad-Schedule FlytFlow-iPad-Fleet; do
+            shot=$(find "$PWD" -type f -name "$name.png" -not -path '*/device-test/screens/*' -print -quit)
+            test -n "$shot"
+            cp "$shot" "device-test/screens/$name.png"
+            sips -g pixelWidth -g pixelHeight "device-test/screens/$name.png"
+          done
+      - uses: eas/upload_artifact
+        with:
+          type: other
+          name: flytflow-ipad-screens
+          path: device-test/screens/*.png
