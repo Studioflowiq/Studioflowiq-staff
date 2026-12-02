@@ -12,5 +12,33 @@ jobs:
     environment: preview
     params:
       build_id: ${{ inputs.build_id }}
-      device_identifier: "iPad Air 11-inch (M3)"
+      device_identifier: "AV8 Review iPad"
       flow_path: maestro/av8-review-ipad.yml
+    hooks:
+      after_checkout:
+        - name: Select an available 11-inch iPad
+          run: |
+            python3 - <<'PY'
+            import json
+            import re
+            import subprocess
+
+            devices = json.loads(subprocess.check_output(
+                ["xcrun", "simctl", "list", "devices", "available", "--json"]
+            ))["devices"]
+            candidates = []
+            for runtime, entries in devices.items():
+                if ".iOS-" not in runtime:
+                    continue
+                version = tuple(map(int, re.findall(r"\d+", runtime.split(".iOS-")[-1])))
+                for entry in entries:
+                    name = entry["name"]
+                    if "iPad" in name and "11-inch" in name:
+                        preference = (name == "iPad Air 11-inch (M3)", "Air" in name, version)
+                        candidates.append((preference, name, runtime, entry["udid"]))
+            if not candidates:
+                raise SystemExit("No 11-inch iPad is installed: " + str(devices.keys()))
+            _, name, runtime, udid = max(candidates)
+            print(f"Testing {name} on {runtime}", flush=True)
+            subprocess.run(["xcrun", "simctl", "rename", udid, "AV8 Review iPad"], check=True)
+            PY
