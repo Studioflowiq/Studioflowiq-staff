@@ -87,84 +87,177 @@ jobs:
           subprocess.run(["xcrun","simctl","status_bar",udid,"override","--time","9:41","--batteryState","charged","--batteryLevel","100"],check=False)
           print("Installed FlytFlow on " + device["name"] + ".")
           PY
-      - name: Sign in and capture the scheduling and fleet tabs
+      - name: Drive the installed app with the native iOS test runner
         run: |
           set -eu
           umask 077
-          if ! command -v maestro >/dev/null; then
-            brew install mobile-dev-inc/tap/maestro
-          fi
-          cat > device-test/workspace.yaml <<'FLOW'
-          appId: com.flytflow.app
-          name: FlytFlow App Review iPad screenshots
-          ---
-          - launchApp
-          - extendedWaitUntil:
-              visible: "Email address"
-              timeout: 45000
-          - tapOn: "Email address"
-          - inputText:
-              text: "owner-demo@flytflow.com"
-              label: "Enter the reviewer email"
-          - assertVisible:
-              text: "owner-demo@flytflow.com"
-              label: "Verify the email field contains the review address"
-          - tapOn: "Password"
-          - inputText:
-              text: "${REVIEW_PASSWORD}"
-              label: "Enter the private review password"
-          - tapOn:
-              text: "Hide keyboard|Dismiss keyboard"
-              optional: true
-          - runFlow:
-              when:
-                notVisible: "Open your flight deck"
-              commands:
-                - pressKey: Enter
-          - runFlow:
-              when:
-                notVisible: "Open your flight deck"
-              commands:
-                - scrollUntilVisible:
-                    element: "Open your flight deck"
-                    timeout: 15000
-          - tapOn:
-              text: "Open your flight deck"
-              retryTapIfNoChange: false
-          - extendedWaitUntil:
-              visible: "Schedule"
-              timeout: 60000
-          - tapOn: "Schedule"
-          - assertVisible: "Fleet"
-          - takeScreenshot: FlytFlow-iPad-Schedule
-          - tapOn: "Fleet"
-          - assertVisible: "Schedule"
-          - takeScreenshot: FlytFlow-iPad-Fleet
-          FLOW
+          export TEST_RUNNER_FLYTFLOW_REVIEW_PASSWORD="$MAESTRO_REVIEW_PASSWORD"
           udid=$(cat device-test/udid)
-          if ! maestro --device "$udid" test -e REVIEW_PASSWORD="$MAESTRO_REVIEW_PASSWORD" --test-output-dir "$PWD/device-test/results" device-test/workspace.yaml > "$TMPDIR/flytflow-maestro.log" 2>&1; then
-            maestro --device "$udid" hierarchy > "$TMPDIR/flytflow-hierarchy" 2>/dev/null || true
-            python3 - <<'PY'
-          import os, pathlib
-          temp = pathlib.Path(os.environ["TMPDIR"])
-          text = (temp / "flytflow-maestro.log").read_text(errors="replace").lower()
-          view = (temp / "flytflow-hierarchy").read_text(errors="replace").lower()
-          actions = ["launch app","enter the reviewer email","verify the email field contains the review address","enter the private review password","open your flight deck","tap on","take screenshot"]
-          print("Test stages mentioned: " + ", ".join(x for x in actions if x in text))
-          labels = ["email address","owner-demo@flytflow.com","open your flight deck","explore the fictional demo","incorrect","invalid","unable to sign in","network request failed","check your","schedule","fleet","fictional demo","home"]
-          print("Recognized screen labels: " + ", ".join(x for x in labels if x in view))
-          for term in ["keyboard did not","element not found","assertion is false","invalid credentials","network error","timed out","syntax error","unknown command","driver timeout","cannot connect"]:
-              if term in text:
-                  print("Test diagnostic: " + term)
-          PY
-            exit 1
+          cd device-test
+          cat > WorkspaceTests.swift <<'SWIFT'
+          import XCTest
+          
+          final class FlytFlowCapture: XCTestCase {
+              let app = XCUIApplication(bundleIdentifier: "com.flytflow.app")
+              func labeled(_ label: String) -> XCUIElement {
+                  let predicate = NSPredicate(format: "label ==[c] %@ OR identifier ==[c] %@", label, label)
+                  return app.descendants(matching: .any).matching(predicate).firstMatch
+              }
+              func tap(_ element: XCUIElement) {
+                  if element.isHittable { element.tap(); return }
+                  element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+              }
+              func marker(_ message: String) {
+                  print("REVIEW_CHECK " + message)
+              }
+              func capture(_ name: String) {
+                  let shot = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+                  shot.name = name
+                  shot.lifetime = .keepAlways
+                  add(shot)
+              }
+              func testSignedInWorkspace() throws {
+                  continueAfterFailure = false
+                  let password = try XCTUnwrap(ProcessInfo.processInfo.environment["FLYTFLOW_REVIEW_PASSWORD"])
+                  guard !password.isEmpty else { XCTFail("Missing private test setting"); return }
+                  app.launch()
+                  let email = app.textFields.firstMatch
+                  let secure = app.secureTextFields.firstMatch
+                  guard email.waitForExistence(timeout: 30), secure.exists else {
+                      marker("native login fields unavailable"); XCTFail("No native login fields"); return
+                  }
+                  tap(email)
+                  email.typeText("owner-demo@flytflow.com")
+                  guard email.value as? String == "owner-demo@flytflow.com" else {
+                      marker("email field did not receive the review address"); XCTFail("Email entry failed"); return
+                  }
+                  marker("review email entered")
+                  tap(secure)
+                  secure.typeText(password)
+                  marker("private field filled")
+                  let open = labeled("Open your flight deck")
+                  if app.keyboards.firstMatch.exists {
+                      for label in ["Hide keyboard", "Dismiss keyboard", "Done", "return"] {
+                          let key = app.keyboards.buttons[label]
+                          if key.exists && key.isHittable { key.tap(); break }
+                      }
+                  }
+                  let schedule = labeled("Schedule")
+                  if !schedule.exists {
+                      if !open.isHittable { app.swipeUp() }
+                      guard open.waitForExistence(timeout: 5), open.isEnabled else {
+                          marker("review submit control unavailable"); XCTFail("Could not submit"); return
+                      }
+                      tap(open)
+                      marker("review login submitted")
+                  }
+                  if !schedule.waitForExistence(timeout: 40) {
+                      let labels = app.staticTexts.allElementsBoundByIndex.map { $0.label.lowercased() }
+                      for clue in ["incorrect", "invalid", "network", "unable", "try again", "not configured", "failed", "authenticator"] {
+                          if labels.contains(where: { $0.contains(clue) }) { marker("visible login message includes " + clue) }
+                      }
+                      marker("signed-in schedule unavailable"); XCTFail("Schedule did not appear"); return
+                  }
+                  marker("workspace opened")
+                  tap(schedule)
+                  let fleet = labeled("Fleet")
+                  XCTAssertTrue(fleet.waitForExistence(timeout: 8))
+                  guard !open.exists else { XCTFail("Still at sign in"); return }
+                  Thread.sleep(forTimeInterval: 1.5)
+                  capture("FlytFlow-iPad-Schedule")
+                  tap(fleet)
+                  XCTAssertTrue(schedule.waitForExistence(timeout: 8))
+                  Thread.sleep(forTimeInterval: 1.5)
+                  capture("FlytFlow-iPad-Fleet")
+                  marker("captured schedule and fleet")
+              }
+          }
+          SWIFT
+          cat > Host.swift <<'SWIFT'
+          import UIKit
+          @main final class Host: UIResponder, UIApplicationDelegate {
+              var window: UIWindow?
+              func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+                  let screen = UIWindow(frame: UIScreen.main.bounds)
+                  screen.rootViewController = UIViewController()
+                  screen.makeKeyAndVisible()
+                  window = screen
+                  return true
+              }
+          }
+          SWIFT
+          cat > make-project.rb <<'RUBY'
+          require 'xcodeproj'
+          project = Xcodeproj::Project.new('ReviewCapture.xcodeproj')
+          host = project.new_target(:application, 'CaptureHost', :ios, '16.0')
+          tests = project.new_target(:ui_test_bundle, 'WorkspaceTests', :ios, '16.0')
+          tests.add_dependency(host)
+          [[host, 'Host.swift'], [tests, 'WorkspaceTests.swift']].each do |target, file|
+            target.add_file_references([project.main_group.new_file(file)])
+            target.build_configurations.each do |config|
+              settings = config.build_settings
+              settings['SWIFT_VERSION'] = '5.0'
+              settings['GENERATE_INFOPLIST_FILE'] = 'YES'
+              settings['TARGETED_DEVICE_FAMILY'] = '2'
+              settings['PRODUCT_BUNDLE_IDENTIFIER'] = 'com.flytflow.capture.' + target.name.downcase
+              settings['TEST_TARGET_NAME'] = 'CaptureHost' if target == tests
+            end
+          end
+          project.save
+          scheme = Xcodeproj::XCScheme.new
+          scheme.add_build_target(host)
+          scheme.add_build_target(tests)
+          scheme.add_test_target(tests)
+          scheme.set_launch_target(host)
+          scheme.save_as(project.path, 'Capture', true)
+          RUBY
+          if ! ruby -e 'require "xcodeproj"' 2>/dev/null; then
+            gem install --user-install xcodeproj --no-document
           fi
-          for name in FlytFlow-iPad-Schedule FlytFlow-iPad-Fleet; do
-            shot=$(find "$PWD" -type f -name "$name.png" -not -path '*/device-test/screens/*' -print -quit)
-            test -n "$shot"
-            cp "$shot" "device-test/screens/$name.png"
-            sips -g pixelWidth -g pixelHeight "device-test/screens/$name.png"
-          done
+          ruby make-project.rb
+          code=0
+          xcodebuild test -project ReviewCapture.xcodeproj -scheme Capture -configuration Debug -destination "platform=iOS Simulator,id=$udid" -parallel-testing-enabled NO -derivedDataPath "$PWD/derived" -resultBundlePath "$PWD/test.xcresult" CODE_SIGNING_ALLOWED=NO > "$TMPDIR/flytflow-xctest.log" 2>&1 || code=$?
+          xcrun xcresulttool get test-results activities --path "$PWD/test.xcresult" --test-id 'FlytFlowCapture/testSignedInWorkspace()' > "$TMPDIR/flytflow-xctest-activities.json" 2>/dev/null || true
+          if [ "$code" != 0 ]; then
+            python3 - <<'PY'
+          import pathlib, os, re
+          root = pathlib.Path(os.environ["TMPDIR"])
+          raw = (root / "flytflow-xctest.log").read_text(errors="replace")
+          activities = root / "flytflow-xctest-activities.json"
+          if activities.exists():
+              raw += activities.read_text(errors="replace")
+          markers = ["native login fields unavailable","email field did not receive the review address","review email entered","private field filled","review submit control unavailable","review login submitted","signed-in schedule unavailable","workspace opened","captured schedule and fleet","Missing private test setting"]
+          for marker in markers:
+              if marker in raw: print("Native test: " + marker)
+          for clue in ["incorrect","invalid","network","unable","try again","not configured","failed","authenticator"]:
+              if "visible login message includes " + clue in raw: print("Login message includes " + clue)
+          for line in raw.splitlines():
+              if ("error:" in line.lower() or "xcodebuild: error" in line.lower() or "failed to build module" in line.lower()) and not any(word in line.lower() for word in ["type text","password","environment","userinfo","token","credential","secret"]):
+                  print(line[:240])
+          PY
+            exit "$code"
+          fi
+          xcrun xcresulttool export attachments --path "$PWD/test.xcresult" --output-path "$PWD/attachments" >/dev/null
+          python3 - <<'PY'
+          import json, os, pathlib, shutil
+          directory = pathlib.Path("attachments")
+          manifest = json.loads((directory / "manifest.json").read_text())
+          def mappings(tree):
+              if isinstance(tree, dict):
+                  if "exportedFileName" in tree:
+                      yield tree
+                  for value in tree.values():
+                      yield from mappings(value)
+              if isinstance(tree, list):
+                  for value in tree: yield from mappings(value)
+          for name in ["FlytFlow-iPad-Schedule", "FlytFlow-iPad-Fleet"]:
+              matches = [directory / a["exportedFileName"] for a in mappings(manifest) if name in str(a.get("suggestedHumanReadableName","")) or name in str(a.get("name",""))]
+              if not matches:
+                  matches = [p for p in directory.rglob("*.png") if name in p.name]
+              if len(matches) != 1:
+                  raise SystemExit("Could not locate the single native screen attachment for " + name)
+              shutil.copyfile(matches[0],pathlib.Path("screens") / (name+".png"))
+          PY
       - uses: eas/upload_artifact
         with:
           type: other
