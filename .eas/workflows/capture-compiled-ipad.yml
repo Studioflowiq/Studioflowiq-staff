@@ -18,7 +18,15 @@ jobs:
               raise SystemExit("The private FlytFlow review password is empty or masked. Enter the dedicated account password in the preview setting MAESTRO_REVIEW_PASSWORD.")
           print("The private password setting is populated.")
           PY
+      - name: Prepare the signed simulator build inside Expo
+        uses: eas/download_build
+        id: simulator_build
+        with:
+          build_id: 2b1d4ee3-62e7-4b39-bb84-9d17ee17ca46
+          extensions: [app]
       - name: Install the compiled FlytFlow simulator app
+        env:
+          SIMULATOR_APP: ${{ steps.simulator_build.outputs.artifact_path }}
         run: |
           set -eu
           umask 077
@@ -27,29 +35,12 @@ jobs:
           import json
           import os
           import pathlib
-          import shutil
           import subprocess
-          import tarfile
-          import urllib.parse
-          import urllib.request
-
-          url = os.environ["FLYTFLOW_QA_SIMULATOR_ARCHIVE"]
-          parsed = urllib.parse.urlsplit(url)
-          if parsed.scheme != "https" or parsed.netloc != "expo.dev" or not parsed.path.startswith("/artifacts/"):
-              raise SystemExit("The private simulator archive reference is missing or invalid.")
-          archive = pathlib.Path("device-test/simulator.tar.gz")
-          try:
-              with urllib.request.urlopen(url, timeout=100) as source, archive.open("wb") as destination:
-                  shutil.copyfileobj(source, destination)
-          except OSError:
-              raise SystemExit("Expo could not deliver the compiled simulator archive.")
-          with tarfile.open(archive, "r:gz") as source:
-              source.extractall("device-test/app", filter="data")
-          apps = list(pathlib.Path("device-test/app").glob("**/*.app"))
           import plistlib
-          app = next((p for p in apps if (p / "Info.plist").is_file() and plistlib.loads((p / "Info.plist").read_bytes()).get("CFBundleIdentifier") == "com.flytflow.app"), None)
-          if not app:
-              raise SystemExit("The compiled archive does not contain the FlytFlow app.")
+          app = pathlib.Path(os.environ["SIMULATOR_APP"])
+          info = app / "Info.plist"
+          if not info.is_file() or plistlib.loads(info.read_bytes()).get("CFBundleIdentifier") != "com.flytflow.app":
+              raise SystemExit("The provided simulator app is not FlytFlow.")
           devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "--json"]))["devices"]
           choices = [(name, d) for name, group in devices.items() if ".iOS-" in name for d in group if d["name"].startswith("iPad Pro") and ('12.9' in d["name"] or '13-inch' in d["name"])]
           if not choices:
@@ -99,7 +90,8 @@ jobs:
           FLOW
           udid=$(cat device-test/udid)
           if ! maestro --device "$udid" test --test-output-dir "$PWD/device-test/results" device-test/workspace.yaml > "$TMPDIR/flytflow-maestro.log" 2>&1; then
-            echo "The native test could not finish sign-in and reach Schedule and Fleet on this iPad."
+            echo "The native test did not complete. Last attempted actions:"
+            python3 -c 'import pathlib,re,os; t=pathlib.Path(os.environ["TMPDIR"],"flytflow-maestro.log").read_text(errors="replace"); print(", ".join(re.findall(r"(Launch app|Tap on|Assert that|Hide Keyboard|Take screenshot|Input text|Scroll until)",t,re.I)[-8:]))'
             exit 1
           fi
           for name in FlytFlow-iPad-Schedule FlytFlow-iPad-Fleet; do
