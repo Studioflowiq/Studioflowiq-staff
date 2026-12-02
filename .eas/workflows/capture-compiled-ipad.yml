@@ -37,14 +37,46 @@ jobs:
           import pathlib
           import subprocess
           import plistlib
-          app = pathlib.Path(os.environ["SIMULATOR_APP"])
-          info = app / "Info.plist"
-          if not info.is_file() or plistlib.loads(info.read_bytes()).get("CFBundleIdentifier") != "com.flytflow.app":
-              raise SystemExit("The provided simulator app is not FlytFlow.")
+          import tempfile
+          workdir = pathlib.Path("device-test")
+          store = pathlib.Path(tempfile.gettempdir())
+          provided = pathlib.Path(os.environ["SIMULATOR_APP"])
+          roots = [p for p in store.glob("download_build-*") if p.is_dir()]
+          candidates = [provided]
+          if provided.is_dir() and provided.suffix != ".app" and str(provided) != ".":
+              candidates.extend(provided.glob("**/FlytFlow.app"))
+          for root in roots:
+              candidates.extend(root.glob("**/FlytFlow.app"))
+          if not any((p / "Info.plist").is_file() for p in candidates):
+              archives = [p for root in roots for p in root.glob("**/application-2b1d4ee3-62e7-4b39-bb84-9d17ee17ca46.tar.gz")]
+              if provided.is_file():
+                  archives.insert(0, provided)
+              if archives:
+                  subprocess.run(["tar", "-xzf", str(archives[0]), "-C", str(workdir / "app")], check=True)
+                  candidates.extend((workdir / "app").glob("**/FlytFlow.app"))
+          app = next((p for p in candidates if (p / "Info.plist").is_file() and p.name.lower() == "flytflow.app"), None)
+          if not app:
+              raise SystemExit("Expo returned an app reference but no FlytFlow.app directory could be found. Reference basename: " + provided.name)
+          identity = plistlib.loads((app / "Info.plist").read_bytes())
+          bundle_id = identity["CFBundleIdentifier"]
+          print("Simulator package: " + app.name + " / " + bundle_id)
+          if bundle_id != "com.flytflow.app":
+              raise SystemExit("The simulator bundle identifier differs from the reviewed app.")
           devices = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "devices", "available", "--json"]))["devices"]
           choices = [(name, d) for name, group in devices.items() if ".iOS-" in name for d in group if d["name"].startswith("iPad Pro") and ('12.9' in d["name"] or '13-inch' in d["name"])]
           if not choices:
-              raise SystemExit("This runner has no compatible large iPad Pro.")
+              types = json.loads(subprocess.check_output(["xcrun","simctl","list","devicetypes","--json"]))["devicetypes"]
+              models = [t for t in types if t["name"].startswith("iPad Pro") and ("12.9" in t["name"] or "13-inch" in t["name"])]
+              for runtime in sorted((r for r in devices if ".iOS-" in r), reverse=True):
+                  for model in sorted(models, key=lambda t: ("12.9" not in t["name"], t["name"])):
+                      create = subprocess.run(["xcrun","simctl","create","FlytFlow iPad Review",model["identifier"],runtime],capture_output=True,text=True)
+                      if create.returncode == 0:
+                          choices.append((runtime,{"udid":create.stdout.strip(),"name":model["name"],"state":"Shutdown"}))
+                          break
+                  if choices:
+                      break
+          if not choices:
+              raise SystemExit("No iPad Pro device type is compatible with the installed iOS runtimes.")
           runtime, device = sorted(choices, key=lambda item: ("12.9" in item[1]["name"], item[0], item[1]["name"]), reverse=True)[0]
           udid = device["udid"]
           pathlib.Path("device-test/udid").write_text(udid)
