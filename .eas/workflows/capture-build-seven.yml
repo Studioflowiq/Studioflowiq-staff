@@ -1,0 +1,80 @@
+name: Capture FlytFlow build 7 on both devices
+on:
+  workflow_dispatch: {}
+jobs:
+  capture:
+    runs_on: macos-medium
+    image: sdk-58
+    environment: preview
+    steps:
+      - uses: eas/checkout
+      - name: Restore the verified mobile release from this private project
+        run: |
+          python3 - <<'PY'
+          import base64, hashlib, io, os, pathlib, tarfile
+          keys = sorted(k for k in os.environ if k.startswith("FLYTFLOW_REVIEW_SOURCE_"))
+          if len(keys) != 9:
+              raise SystemExit("Missing private release source segments")
+          data = base64.b64decode("".join(os.environ[k] for k in keys), validate=True)
+          if hashlib.sha256(data).hexdigest() != "9c609fe873221c46c5f0d0d24c6c15b92f61d3762663f651951db2abc098c179":
+              raise SystemExit("Release archive checksum mismatch")
+          with tarfile.open(fileobj=io.BytesIO(data)) as archive:
+              for entry in archive:
+                  path = pathlib.Path(entry.name)
+                  if not entry.isfile() or path.is_absolute() or ".." in path.parts:
+                      raise SystemExit("Unexpected archive member")
+                  path.parent.mkdir(parents=True, exist_ok=True)
+                  path.write_bytes(archive.extractfile(entry).read())
+          PY
+          git hash-object assets/flight-hero.webp | grep -qx 43b5b008bff84bdfc56c0d5b6203c818770a843d
+          git hash-object assets/vector.png | grep -qx 2e578b791819e6c0e88abf84031caf5bb51bd49b
+      - name: Build the release configuration for the iOS Simulator
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          npm run lint
+          npm run typecheck
+          npx expo prebuild --clean --platform ios --no-install
+          (cd ios && pod install)
+          space=$(find ios -maxdepth 1 -name '*.xcworkspace' -print -quit)
+          scheme=$(basename "$space" .xcworkspace)
+          xcodebuild -quiet -workspace "$space" -scheme "$scheme" -configuration Release \
+            -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath "$PWD/.review-build" CODE_SIGNING_ALLOWED=NO build
+      - name: Sign in on iPhone and iPad and capture Home, Schedule and Fleet
+        run: |
+          set -euo pipefail
+          for device in iphone ipad; do
+            udid=$(python3 - "$device" <<'PY'
+          import json, re, subprocess, sys
+          devices = json.loads(subprocess.check_output(["xcrun","simctl","list","devices","available","--json"]))["devices"]
+          names = (["iPhone 17 Pro","iPhone 16 Pro","iPhone 15 Pro"] if sys.argv[1] == "iphone"
+                   else ["iPad Pro 13-inch (M5)","iPad Pro 13-inch (M4)","iPad Pro (12.9-inch) (6th generation)"])
+          candidates = [(tuple(map(int,re.findall(r"\d+",runtime.split(".iOS-")[-1]))),-names.index(d["name"]),d["udid"],d["name"])
+                        for runtime,entries in devices.items() if ".iOS-" in runtime for d in entries if d["name"] in names]
+          if not candidates:
+              raise SystemExit("No compatible screen size: " + str([d["name"] for ds in devices.values() for d in ds]))
+          _,_,udid,name = max(candidates)
+          print("Capturing " + name, file=sys.stderr)
+          print(udid)
+          PY
+            )
+            xcrun simctl boot "$udid" || xcrun simctl bootstatus "$udid" -b
+            xcrun simctl bootstatus "$udid" -b
+            app=$(find .review-build/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' -print -quit)
+            xcrun simctl install "$udid" "$app"
+            xcrun simctl status_bar "$udid" override --time '9:41' --batteryState charged --batteryLevel 100 || true
+            mkdir -p "review-images/$device"
+            maestro --device "$udid" test --test-output-dir "$TMPDIR/maestro-$device" maestro/flytflow-review-screens.yml > "$TMPDIR/maestro-$device.log" 2>&1 || { echo "Native flow did not complete for $device"; exit 1; }
+            for shot in 01-home 02-schedule 03-fleet; do
+              file=$(find "$TMPDIR/maestro-$device" "$PWD" -name "$shot.png" -not -path '*/review-images/*' -print -quit)
+              test -n "$file"
+              mv "$file" "review-images/$device/$shot.png"
+            done
+            xcrun simctl shutdown "$udid"
+          done
+      - uses: eas/upload_artifact
+        with:
+          type: other
+          name: FlytFlow native product screenshots
+          path: review-images/**/*.png
