@@ -103,13 +103,34 @@ jobs:
               visible: "Email address"
               timeout: 45000
           - tapOn: "Email address"
-          - inputText: "owner-demo@flytflow.com"
+          - inputText:
+              text: "owner-demo@flytflow.com"
+              label: "Enter the reviewer email"
+          - assertVisible:
+              text: "owner-demo@flytflow.com"
+              label: "Verify the email field contains the review address"
           - tapOn: "Password"
-          - inputText: "${MAESTRO_REVIEW_PASSWORD}"
-          - hideKeyboard
-          - scrollUntilVisible:
-              element: "Open your flight deck"
-          - tapOn: "Open your flight deck"
+          - inputText:
+              text: "${REVIEW_PASSWORD}"
+              label: "Enter the private review password"
+          - tapOn:
+              text: "Hide keyboard|Dismiss keyboard"
+              optional: true
+          - runFlow:
+              when:
+                notVisible: "Open your flight deck"
+              commands:
+                - pressKey: Enter
+          - runFlow:
+              when:
+                notVisible: "Open your flight deck"
+              commands:
+                - scrollUntilVisible:
+                    element: "Open your flight deck"
+                    timeout: 15000
+          - tapOn:
+              text: "Open your flight deck"
+              retryTapIfNoChange: false
           - extendedWaitUntil:
               visible: "Schedule"
               timeout: 60000
@@ -121,9 +142,21 @@ jobs:
           - takeScreenshot: FlytFlow-iPad-Fleet
           FLOW
           udid=$(cat device-test/udid)
-          if ! maestro --device "$udid" test --test-output-dir "$PWD/device-test/results" device-test/workspace.yaml > "$TMPDIR/flytflow-maestro.log" 2>&1; then
-            echo "The native test did not complete. Last attempted actions:"
-            python3 -c 'import pathlib,re,os; t=pathlib.Path(os.environ["TMPDIR"],"flytflow-maestro.log").read_text(errors="replace"); print(", ".join(re.findall(r"(Launch app|Tap on|Assert that|Hide Keyboard|Take screenshot|Input text|Scroll until)",t,re.I)[-8:]))'
+          if ! maestro --device "$udid" test -e REVIEW_PASSWORD="$MAESTRO_REVIEW_PASSWORD" --test-output-dir "$PWD/device-test/results" device-test/workspace.yaml > "$TMPDIR/flytflow-maestro.log" 2>&1; then
+            maestro --device "$udid" hierarchy > "$TMPDIR/flytflow-hierarchy" 2>/dev/null || true
+            python3 - <<'PY'
+          import os, pathlib
+          temp = pathlib.Path(os.environ["TMPDIR"])
+          text = (temp / "flytflow-maestro.log").read_text(errors="replace").lower()
+          view = (temp / "flytflow-hierarchy").read_text(errors="replace").lower()
+          actions = ["launch app","enter the reviewer email","verify the email field contains the review address","enter the private review password","open your flight deck","tap on","take screenshot"]
+          print("Test stages mentioned: " + ", ".join(x for x in actions if x in text))
+          labels = ["email address","owner-demo@flytflow.com","open your flight deck","explore the fictional demo","incorrect","invalid","unable to sign in","network request failed","check your","schedule","fleet","fictional demo","home"]
+          print("Recognized screen labels: " + ", ".join(x for x in labels if x in view))
+          for term in ["keyboard did not","element not found","assertion is false","invalid credentials","network error","timed out","syntax error","unknown command","driver timeout","cannot connect"]:
+              if term in text:
+                  print("Test diagnostic: " + term)
+          PY
             exit 1
           fi
           for name in FlytFlow-iPad-Schedule FlytFlow-iPad-Fleet; do
