@@ -1,0 +1,28 @@
+appId: com.av8fly.app
+name: iPad account screen
+---
+- launchApp:
+    clearState: true
+- runFlow:
+    when:
+      notVisible: "Welcome back."
+    commands:
+      - tapOn: "All features"
+      - scrollUntilVisible:
+          element:
+            text: ".*Account & sign in.*"
+          direction: DOWN
+      - tapOn: ".*Account & sign in.*"
+- extendedWaitUntil:
+    visible: "Welcome back."
+    timeout: 45000
+- tapOn: "Create account"
+- assertVisible: "Create your free account."
+- takeScreenshot: ipad-registration
+- tapOn: "Sign in"
+- assertVisible: "Welcome back."
+- tapOn: 'Forgot password\?'
+- assertVisible: "Reset your password."
+- tapOn: "Sign in"
+- assertVisible: "Welcome back."
+- takeScreenshot: ipad-sign-in
