@@ -12,12 +12,12 @@ jobs:
     environment: preview
     params:
       build_id: ${{ inputs.build_id }}
-      device_identifier: "iPhone 17 Pro"
+      device_identifier: "iPhone 16 Pro"
       flow_path: maestro/flytflow-review-screens.yml
   ipad:
     type: maestro
     environment: preview
     params:
       build_id: ${{ inputs.build_id }}
-      device_identifier: "iPad Pro 13-inch (M5)"
+      device_identifier: "iPad Pro 13-inch (M4)"
       flow_path: maestro/flytflow-review-screens.yml
