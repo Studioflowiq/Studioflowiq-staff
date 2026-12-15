@@ -1,0 +1,48 @@
+name: Retest foreground and sign-in on the existing iPad build
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        type: string
+        required: true
+        description: Existing AV8 iOS simulator build to verify
+      run_authenticated:
+        type: boolean
+        required: false
+        default: false
+        description: Run real review-account sign-in after securely configuring credentials
+jobs:
+  verify_foreground:
+    name: Verify the corrected background/foreground check
+    type: maestro
+    environment: preview
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    params:
+      build_id: ${{ inputs.build_id }}
+      device_identifier: "AV8 Review iPad"
+      flow_path: .maestro/ipad-account-foreground.yaml
+      record_screen: true
+    hooks:
+      after_checkout:
+        - name: Select an available 11-inch iPad
+          run: python3 scripts/select-review-ipad.py
+  verify_signin:
+    if: ${{ inputs.run_authenticated }}
+    name: Verify review sign-in and membership session
+    needs: [verify_foreground]
+    type: maestro
+    environment: preview
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    params:
+      build_id: ${{ inputs.build_id }}
+      device_identifier: "AV8 Review iPad"
+      flow_path: .maestro/ipad-account-signin.yaml
+    hooks:
+      after_checkout:
+        - name: Select an available 11-inch iPad
+          run: python3 scripts/select-review-ipad.py
+      before_maestro_tests:
+        - name: Require the existing review account
+          run: python3 scripts/require-review-credentials.py

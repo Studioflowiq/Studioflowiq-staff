@@ -1,0 +1,16 @@
+appId: com.av8fly.app
+name: Account remains interactive after background and foreground
+---
+- runFlow: subflows/open-account.yaml
+- pressKey: Home
+- launchApp:
+    clearState: false
+    stopApp: false
+- extendedWaitUntil:
+    visible: "Welcome back."
+    timeout: 15000
+- tapOn: "you@example.com"
+- inputText: "foreground-check@example.invalid"
+- assertVisible: "foreground-check@example.invalid"
+- hideKeyboard
+- takeScreenshot: ipad-account-after-foreground

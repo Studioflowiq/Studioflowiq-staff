@@ -1,0 +1,51 @@
+name: Build and verify the AV8 iPad account fix
+on:
+  workflow_dispatch:
+    inputs:
+      run_authenticated:
+        type: boolean
+        required: false
+        default: false
+        description: Run real review-account sign-in after securely configuring credentials
+jobs:
+  build_simulator:
+    name: Build this candidate for iOS simulator
+    type: build
+    params:
+      platform: ios
+      profile: launch-test
+  verify_interaction:
+    name: Verify iPad account inputs and modal transitions
+    needs: [build_simulator]
+    type: maestro
+    environment: preview
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    params:
+      build_id: ${{ needs.build_simulator.outputs.build_id }}
+      device_identifier: "AV8 Review iPad"
+      flow_path: .maestro/ipad-account-interaction.yaml
+      record_screen: true
+    hooks:
+      after_checkout:
+        - name: Select an available 11-inch iPad
+          run: python3 scripts/select-review-ipad.py
+  verify_signin:
+    if: ${{ inputs.run_authenticated }}
+    name: Verify sign in and the shared membership session
+    needs: [build_simulator, verify_interaction]
+    type: maestro
+    environment: preview
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    params:
+      build_id: ${{ needs.build_simulator.outputs.build_id }}
+      device_identifier: "AV8 Review iPad"
+      flow_path: .maestro/ipad-account-signin.yaml
+    hooks:
+      after_checkout:
+        - name: Select an available 11-inch iPad
+          run: python3 scripts/select-review-ipad.py
+      before_maestro_tests:
+        - name: Require the existing review account
+          run: python3 scripts/require-review-credentials.py

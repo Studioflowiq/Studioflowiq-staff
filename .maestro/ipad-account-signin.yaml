@@ -1,0 +1,31 @@
+appId: com.av8fly.app
+name: iPad sign in and native membership session
+---
+- runFlow: subflows/open-account.yaml
+- tapOn: "you@example.com"
+- inputText: ${MAESTRO_REVIEW_EMAIL}
+- tapOn: "Your password"
+- inputText: ${MAESTRO_REVIEW_PASSWORD}
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    index: 1
+- extendedWaitUntil:
+    notVisible: "Welcome back."
+    timeout: 45000
+- extendedWaitUntil:
+    visible: "Add airport stop"
+    timeout: 30000
+- takeScreenshot: ipad-authenticated
+- tapOn: "All features"
+- scrollUntilVisible:
+    element:
+      text: ".*Membership & billing.*"
+    direction: DOWN
+- tapOn: ".*Membership & billing.*"
+- extendedWaitUntil:
+    notVisible: "Checking your membership…"
+    timeout: 45000
+- assertNotVisible: "Sign in to continue"
+- assertVisible: "Apple purchases.*"
+- takeScreenshot: ipad-authenticated-membership
