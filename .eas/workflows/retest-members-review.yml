@@ -6,6 +6,11 @@ on:
         type: string
         required: true
         description: Members iOS simulator build with the native scene fix
+      run_authenticated:
+        type: boolean
+        required: false
+        default: false
+        description: Run real review-account sign-in after securely configuring credentials
 jobs:
   verify_credentials:
     name: Verify email, password and invitation controls
@@ -25,6 +30,7 @@ jobs:
         - name: Select an available iPhone on iOS 27 or newer
           run: python3 scripts/select-review-iphone.py
   verify_signin:
+    if: ${{ inputs.run_authenticated }}
     name: Verify existing review login and studio access
     needs: [verify_credentials]
     type: maestro
@@ -43,8 +49,4 @@ jobs:
           run: python3 scripts/select-review-iphone.py
       before_maestro_tests:
         - name: Require existing review-account variables
-          run: |
-            if [ -z "${MAESTRO_REVIEW_EMAIL:-}" ] || [ -z "${MAESTRO_REVIEW_PASSWORD:-}" ]; then
-              echo "Set MAESTRO_REVIEW_EMAIL and MAESTRO_REVIEW_PASSWORD in the preview environment to run authenticated verification."
-              exit 1
-            fi
+          run: python3 scripts/require-review-credentials.py

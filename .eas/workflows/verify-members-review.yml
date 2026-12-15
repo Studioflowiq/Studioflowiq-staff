@@ -1,6 +1,12 @@
 name: Verify Members review-account access
 on:
-  workflow_dispatch: {}
+  workflow_dispatch:
+    inputs:
+      run_authenticated:
+        type: boolean
+        required: false
+        default: false
+        description: Run real review-account sign-in after securely configuring credentials
 jobs:
   build_simulator:
     name: Build current Members candidate for simulator
@@ -29,6 +35,7 @@ jobs:
         - name: Select an available iPhone
           run: python3 scripts/select-review-iphone.py
   verify_signin:
+    if: ${{ inputs.run_authenticated }}
     name: Verify existing review login and studio access
     needs: [build_simulator, verify_credentials]
     type: maestro
@@ -47,8 +54,4 @@ jobs:
           run: python3 scripts/select-review-iphone.py
       before_maestro_tests:
         - name: Require existing review-account variables
-          run: |
-            if [ -z "${MAESTRO_REVIEW_EMAIL:-}" ] || [ -z "${MAESTRO_REVIEW_PASSWORD:-}" ]; then
-              echo "Set MAESTRO_REVIEW_EMAIL and MAESTRO_REVIEW_PASSWORD in the preview environment to run authenticated verification."
-              exit 1
-            fi
+          run: python3 scripts/require-review-credentials.py

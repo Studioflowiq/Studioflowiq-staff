@@ -29,7 +29,7 @@ The auth screen has its own keyboard-avoidance container, staged email/password 
 
 The simulator binary built successfully from `1552cc86b1bc17c42986d825492e7d43fa48282d` as EAS build `c2faa852-d9e8-4d23-99dc-17bd3c88f184`. The first test then failed before reaching the email field. Its screenshot shows the simulator home screen, and the crash report records `SIGTRAP` in `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`. The simulator log explicitly reports that the application failed to launch because the UIScene life cycle is required.
 
-The produced app's Info.plist confirms `com.studioflowiq.members`, `DTSDKName=iphonesimulator27.1`, `DTXcode=2710`, and no `UIApplicationSceneManifest`. This is a native startup incompatibility, not a bad field selector, and requires a rebuilt binary. It is separate from the confirmed build 22 sign-in UI problem; it does not establish how the reviewed build 22 behaved under its original build toolchain.
+The produced app's Info.plist confirms `com.studioflowiq.members`, `DTSDKName=iphonesimulator27.1`, `DTXcode=2710`, and no `UIApplicationSceneManifest`. The simulator log confirms the iOS 27.1 runtime. This is a native startup incompatibility, not a bad field selector, and requires a rebuilt binary. It is separate from the confirmed build 22 sign-in UI problem; it does not establish how the reviewed build 22 behaved under its original build toolchain.
 
 For the Member variant, `app.config.js` now enables `ios.enableSceneSupport` through `expo-build-properties` 57.0.24. Expo 57.0.27 already includes the needed runtime. The lockfile adds that plugin and its required `@expo/schema-utils` patch (57.0.2 → 57.0.3), with no other dependency changes. The Staff variant's configuration is unchanged.
 
@@ -45,7 +45,9 @@ Primary references: [Expo SDK 57 scene-support property](https://docs.expo.dev/v
 
 In Expo project `studioflowiq-team/studioflowiq-membersstudioflowiq-members`, run `.eas/workflows/verify-members-review.yml` from the candidate branch.
 
-The workflow creates a new Members simulator binary from this source. It first tests email/password editing, changing email, and invalid-invitation handling. It then uses the existing `MAESTRO_REVIEW_EMAIL` and `MAESTRO_REVIEW_PASSWORD` in the Expo `preview` environment to sign in, reach the home, classes, reservations, and account screens, restore the session after relaunch, and sign out. Missing environment values fail the authenticated step explicitly.
+The workflow creates a new Members simulator binary from this source and tests email/password editing, changing email, and invalid-invitation handling. Its `run_authenticated` input defaults to `false`, so these controls can be checked independently and the real-account stage is explicitly **skipped**.
+
+After actual review credentials have been entered securely into the Expo `preview` environment, set `run_authenticated=true`. The second stage uses `MAESTRO_REVIEW_EMAIL` and `MAESTRO_REVIEW_PASSWORD` to sign in, reach the home, classes, reservations, and account screens, restore the session after relaunch, and sign out. A preflight rejects missing or masked placeholders and invalid email syntax without printing values. Protected browser text such as `<redacted>` is not an account value, and it cannot establish the real password length. There is no confirmed legacy-password issue and no password-policy/server change in this candidate.
 
 The selector requires iOS 27 or newer and logs the actual installed iPhone model and runtime. The tests do not reserve or cancel classes, make purchases, change account details, or delete accounts. This workflow contains no production build or App Store upload job.
 
@@ -53,6 +55,11 @@ For subsequent test-only corrections or review-variable setup, `.eas/workflows/r
 
 ## Release handoff
 
-After reviewing simulator artifacts, verify on the actual target device, build a new `member-testflight` binary, and upload it using the existing matching submit profile. The profile increments the remote build number and targets Apple app `6822994842`, bundle `com.studioflowiq.members`.
+Two separate manual workflows prepare a device-test candidate. Neither is triggered by pushes, pull requests, simulator results, or the other workflow:
+
+1. `.eas/workflows/build-members-review-production.yml` builds the current candidate with `member-testflight`, the Member app variant, and remote auto-increment. The Member production profile uses the same Xcode 27.1 image as the simulator build.
+2. `.eas/workflows/upload-members-review-production.yml` takes the selected store `build_id` and uploads it using `submit.member-testflight`: Apple app `6822994842`, bundle `com.studioflowiq.members`, team `UCLH3R22ZQ`.
+
+These workflows have been prepared but not triggered by the source work. A TestFlight candidate enables actual device/account testing; uploading it does not mean sign-in has passed and does not select a replacement build for App Review. Authenticated access remains blocked until actual credentials can be used securely.
 
 Replace the inaccessible build in the submission only after the replacement passes verification. Keep the review-account credentials in App Store Connect and describe the exact path: Member email → Continue → Password → Sign in. Do not claim that the existing build 22 has been changed by a source or website update; the native UI requires a replacement binary.

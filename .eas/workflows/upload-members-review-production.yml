@@ -1,0 +1,17 @@
+name: Manually upload selected Members TestFlight candidate
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        type: string
+        required: true
+        description: Selected Members iOS store build for Apple app 6822994842
+jobs:
+  upload_ios:
+    name: Upload selected Members build to App Store Connect
+    type: submit
+    env:
+      EXPO_PUBLIC_APP_VARIANT: member
+    params:
+      build_id: ${{ inputs.build_id }}
+      profile: member-testflight

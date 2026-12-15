@@ -29,6 +29,10 @@
       "distribution": "store",
       "env": {
         "EXPO_PUBLIC_APP_VARIANT": "member"
+      },
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.1",
+        "resourceClass": "medium"
       }
     },
     "member-review-simulator": {
