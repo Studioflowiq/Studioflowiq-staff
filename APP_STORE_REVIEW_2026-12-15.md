@@ -39,11 +39,23 @@ lessons, invoices, or retail purchases.
 These are source changes. A JavaScript bundle export is not a signed iOS build
 or evidence of device testing, TestFlight upload, or App Store approval.
 
+The current review candidate also opts Expo SDK 57 into the UIKit scene
+lifecycle using `expo-build-properties` 57.0.24 and
+`ios.enableSceneSupport: true`. This is the official migration required for an
+SDK 57 app built with Xcode 27. Production and screenshot profiles now pin
+Xcode 27.1, and screenshot tests target iOS 27.1. The existing role navigation,
+workforce notifications, scanner, and software-payment guards are unchanged by
+this lifecycle configuration. A new native build is required to validate it.
+
 ## Validation completed
 
 - Native navigation and preserved workforce/role behavior tests: 5 passed.
 - Native TypeScript check: passed.
 - Native iOS JavaScript/Hermes bundle export: passed (664 modules).
+- UIKit scene prebuild: generated `UIApplicationSceneManifest` with
+  `EXExpoAppSceneDelegate` and an `ExpoReactNativeFactoryProvider` AppDelegate;
+  the legacy AppDelegate window/startup code is absent. Runtime launch on
+  iOS 27.1 remains to be verified in the new simulator build.
 - Website billing and native-policy tests: 11 passed, including preventing a
   cached software checkout URL from initiating a provider operation and retaining
   existing-customer cancellation.
@@ -113,3 +125,4 @@ Do not send the screenshot/build claims above until those steps are completed.
 - [App Review Guidelines — 2.3.3 and 3.1](https://developer.apple.com/app-store/review/guidelines/)
 - [App Store Connect screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
 - [Expo EAS workflow jobs and simulator/Maestro artifacts](https://docs.expo.dev/eas/workflows/pre-packaged-jobs/)
+- [Expo SDK 57 UIKit scene migration](https://github.com/expo/expo/issues/46664)
