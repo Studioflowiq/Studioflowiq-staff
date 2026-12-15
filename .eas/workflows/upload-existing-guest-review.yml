@@ -37,5 +37,5 @@ jobs:
       profile: guest-testflight
     hooks:
       before_submit:
-        - name: Verify exact app, review version, selected ID and store build
+        - name: Verify the filtered App Store build and exact selected identity
           run: node scripts/check-review-upload.cjs

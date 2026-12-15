@@ -36,18 +36,18 @@ test('review candidates retain each existing app identity, marketing version and
 test('upload guard rejects another app, version, simulator, stale build, or unrelated profile',()=>{
  for(const [variant,target] of Object.entries(expected)){
   const metadata={build_id:'11111111-2222-4333-8444-555555555555',app_identifier:'com.vayhaven.'+variant,app_version:target.version,app_build_version:target.nextBuild,platform:'ios',distribution:'store',profile:variant+'-testflight',simulator:false};
-  const values={EXPO_PUBLIC_APP_VARIANT:variant,VAY_REVIEW_BUILD_METADATA:JSON.stringify(metadata)};
+  const values={EXPO_PUBLIC_APP_VARIANT:variant,VAY_REVIEW_BUILD_METADATA:JSON.stringify(metadata),VAY_REVIEW_EXPECTED_BUILD_ID:metadata.build_id,VAY_REVIEW_EXPECTED_BUILD_NUMBER:metadata.app_build_version};
   assert.equal(validateReviewUpload(values).version,target.version);
   assert.throws(()=>validateReviewUpload({...values,EXPO_PUBLIC_APP_VARIANT:'vendor'}));
-  for(const patch of [{app_identifier:'com.vayhaven.vendor'},{app_version:'99.0.0'},{app_build_version:'6'},{app_build_version:'undefined'},{platform:'android'},{distribution:'internal'},{profile:'vendor-testflight'},{simulator:true},{simulator:'true'},{simulator:''},{simulator:null},{simulator:undefined},{build_id:''}])assert.throws(()=>validateReviewUpload({...values,VAY_REVIEW_BUILD_METADATA:JSON.stringify({...metadata,...patch})}));
+  for(const patch of [{app_identifier:'com.vayhaven.vendor'},{app_version:'99.0.0'},{app_build_version:'6'},{app_build_version:'undefined'},{platform:'android'},{distribution:'internal'},{profile:'vendor-testflight'},{simulator:true},{simulator:'true'},{simulator:''},{simulator:'null'},{simulator:'undefined'},{simulator:0},{build_id:''}])assert.throws(()=>validateReviewUpload({...values,VAY_REVIEW_BUILD_METADATA:JSON.stringify({...metadata,...patch})}));
   for(const raw of ['', 'null', '[]', 'false', '{}', 'invalid'])assert.throws(()=>validateReviewUpload({...values,VAY_REVIEW_BUILD_METADATA:raw}));
  }
 });
 
-test('serialized metadata preserves explicit false and exact existing-build identity',()=>{
+test('nullable simulator output preserves the filtered App Store build and exact identity checks',()=>{
  const metadata={build_id:'4d4d1198-1335-4c75-b124-813324eeb06f',app_identifier:'com.vayhaven.management',app_version:'1.0.3',app_build_version:'11',platform:'ios',distribution:'store',profile:'management-testflight',simulator:false};
  const values={EXPO_PUBLIC_APP_VARIANT:'management',VAY_REVIEW_EXPECTED_BUILD_ID:metadata.build_id,VAY_REVIEW_EXPECTED_BUILD_NUMBER:'11'};
- for(const simulator of [false,'false']){
+ for(const simulator of [false,'false',null,undefined]){
   const env={...values,VAY_REVIEW_BUILD_METADATA:JSON.stringify({...metadata,simulator})};
   assert.ok(Object.values(env).every(value=>typeof value==='string'&&value.length>0));
   assert.equal(validateReviewUpload(env).buildId,metadata.build_id);
@@ -55,6 +55,7 @@ test('serialized metadata preserves explicit false and exact existing-build iden
   assert.throws(()=>validateReviewUpload({...env,VAY_REVIEW_EXPECTED_BUILD_NUMBER:'12'}));
   assert.throws(()=>validateReviewUpload({...env,VAY_REVIEW_EXPECTED_BUILD_ID:undefined}));
   assert.throws(()=>validateReviewUpload({...env,VAY_REVIEW_EXPECTED_BUILD_NUMBER:undefined}));
+  for(const patch of [{distribution:null},{distribution:'internal'},{platform:null},{profile:null},{app_identifier:'com.vayhaven.guest'},{app_version:'1.0.1'}])assert.throws(()=>validateReviewUpload({...env,VAY_REVIEW_BUILD_METADATA:JSON.stringify({...metadata,simulator,...patch})}));
  }
 });
 

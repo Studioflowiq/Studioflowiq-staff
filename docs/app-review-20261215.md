@@ -16,7 +16,7 @@ Personal deletion retains current-password verification, optional MFA, and typed
 
 A last company administrator can appoint a successor or explicitly confirm deletion of only their personal account while retaining company records and agreements. The latter requires an active platform administrator with existing cross-company access, checked atomically. Changes in role, password, MFA, work data, other administrators or platform custody can abort a stale deletion request. Platform-wide administrator roles are outside this customer-account deletion operation.
 
-The corresponding web source `d740ab7989ec8fbe5af24283038ac36a1d7696af` was published as saved version 306; deployment `appgdep_6b214e158c488191bc2acd99b075b7dc` succeeded. Native runtime checks should verify the current web release before proceeding. Native candidate updates after that publication are maintained on the isolated native review branch, not silently written into the deployed Site source.
+The corresponding web source `d740ab7989ec8fbe5af24283038ac36a1d7696af` was published as saved version 306; deployment `appgdep_6b214e158c488191bc2acd99b075b7dc` succeeded. The canonical Site later mirrored native revision `e10efaf812a717d5392fdb92cd08546bf13486aa` in commit `a4736761ee48142fdce61d918c1fbc14039d4e3a`, saved version 307, deployment `appgdep_6b21565850f48191b33149e41aa737bd` (succeeded). Web/server source remained identical to `d740ab7`. The next nullable-metadata guard correction is held from Site publication until its remote workflow is verified.
 
 ## Simulator checks without live deletion
 
@@ -51,9 +51,9 @@ EXPO_PUBLIC_APP_VARIANT=guest eas workflow:run .eas/workflows/release-guest-revi
 
 They have not been triggered during preparation. There are no push, schedule, or pull-request triggers. Use the matching existing Expo project and the verified native candidate commit. Each workflow builds with its existing `management-testflight` or `guest-testflight` profile, keeps `appVersionSource: remote` and `autoIncrement: true`, and uses the same Xcode 27.1 image as simulator verification. It submits only the build ID returned by its own build job using the matching existing submit profile and App Store ID.
 
-The before-submit guard checks the actual build’s bundle, marketing version, profile, iOS/store distribution, non-simulator flag, and a build number newer than Apple’s reviewed build. It rejects a mismatch before upload. It does not guess or reset Expo’s remote counter. The prepared workflows contain no Vendor release job, TestFlight group invitation, public App Review submission, or public-release operation. Uploading a binary to App Store Connect is separate from selecting it for App Review.
+Before submission, all four release/upload workflows retrieve the binary with `get-build` filters for the exact bundle, marketing version, profile, iOS/store distribution, build number and `simulator: false`. The guard checks the returned identity and requires its build ID and number to match the original build job or explicit manual inputs. It also requires a build number newer than Apple’s reviewed build. A concurrent or different build cannot be substituted. The workflows do not guess or reset Expo’s remote counter and contain no Vendor release job, TestFlight group invitation, public App Review submission, or public-release operation. Uploading a binary to App Store Connect is separate from selecting it for App Review.
 
-Build metadata is transported as one `toJSON(needs.build_ios.outputs)` environment string, then parsed by the guard. This avoids passing a raw boolean output into the job environment schema. The guard accepts only an explicit boolean `false` or string `"false"` for simulator; missing, null or true values still stop upload.
+Build metadata is transported as one `toJSON(needs.find_build.outputs)` environment string, then parsed by the guard. The official [workflow syntax](https://docs.expo.dev/eas/workflows/syntax/#get-build) specifies the simulator output as `"true" | "false" | null`; Expo’s underlying build metadata also makes the field optional. The guard therefore permits a null or omitted flag while relying on the server’s non-simulator lookup filter and mandatory exact identity/build binding. It does not reinterpret null as false. Explicit true or malformed flags still stop upload, as do missing or mismatched store/platform/profile/bundle/version/ID/number fields. This corrects the earlier overstrict guard, which rejected a valid App Store build after retrieval.
 
 | App | Marketing version | Existing build/submit profile | Bundle | App Store ID |
 | --- | --- | --- | --- | --- |
@@ -62,7 +62,7 @@ Build metadata is transported as one `toJSON(needs.build_ios.outputs)` environme
 
 ### Upload an existing successful binary without rebuilding
 
-The initial Management run produced successful build `4d4d1198-1335-4c75-b124-813324eeb06f`, version 1.0.3 (11). Its upload job stopped during parameter validation at `env.VAY_REVIEW_SIMULATOR`, before upload execution. Reuse that binary with the corrected manual workflow:
+The initial Management run produced successful build `4d4d1198-1335-4c75-b124-813324eeb06f`, version 1.0.3 (11). Its first upload job stopped during parameter validation at `env.VAY_REVIEW_SIMULATOR`. The initial recovery run `01a27a36-3701-797b-9a28-b1a74993a9c0` retrieved the exact App Store binary but stopped at the guard’s unsupported requirement for a reported false simulator flag. No upload completed in either attempt. Reuse the same binary with this corrected manual workflow:
 
 ```sh
 EXPO_PUBLIC_APP_VARIANT=management eas workflow:run .eas/workflows/upload-existing-management-review.yml -F build_id=4d4d1198-1335-4c75-b124-813324eeb06f -F build_number=11
@@ -72,7 +72,7 @@ The corresponding Guest workflow is `.eas/workflows/upload-existing-guest-review
 
 Start the new upload-existing workflow from the corrected source revision; retrying an old failed job retains its old workflow definition. These workflow/guard changes do not require recompiling Management 11.
 
-Guest build `991e2fe1-175b-4880-894d-a42970079d4f` failed native signing because its provisioning profile lacked Push Notifications and `aps-environment`. It is not an uploadable binary. The newer Guest source registers real push tokens and handles notification taps; the former local-notification-only plugin would remove the entitlement and break those newer paths. Verify the exact Apple identifier’s capability and refresh its matching App Store provisioning profile before another Guest build. The workflow correction does not change Guest app code or entitlements.
+Guest build `991e2fe1-175b-4880-894d-a42970079d4f` failed native signing because its provisioning profile lacked Push Notifications and `aps-environment`. It is not an uploadable binary. The newer Guest source registers real push tokens and handles notification taps; the former local-notification-only plugin would remove the entitlement and break those newer paths. The exact Guest identifier’s Push Notifications capability has since been enabled, and its matching existing App Store profile was refreshed in Expo with production `aps-environment`, the same bundle, and the same distribution certificate. A new successful Guest build is still required. This workflow correction changes no Guest app code or entitlements.
 
 Use [the separate physical-device recording instructions](physical-device-deletion-recordings.md) after installing the intended replacement build. Simulator confirmation-screen footage does not show completed deletion.
 
