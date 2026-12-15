@@ -1,0 +1,11 @@
+name: Manually build verified AV8 review replacement
+on:
+  workflow_dispatch: {}
+jobs:
+  build_ios:
+    name: Build AV8 production after simulator verification
+    type: build
+    params:
+      platform: ios
+      profile: production
+      message: Verified iPad account interaction review replacement
