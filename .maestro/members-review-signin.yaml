@@ -11,10 +11,30 @@ name: Review member signs in and reaches their studio
     id: field-member-email
 - eraseText
 - inputText: ${MAESTRO_REVIEW_EMAIL}
+- swipe:
+    start: 50%, 50%
+    end: 50%, 25%
+    duration: 1000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    text: '^Continue$'
+    enabled: true
 - tapOn: Continue
+- assertVisible:
+    id: field-password
 - tapOn:
     id: field-password
 - inputText: ${MAESTRO_REVIEW_PASSWORD}
+- swipe:
+    start: 50%, 50%
+    end: 50%, 25%
+    duration: 1000
+- waitForAnimationToEnd:
+    timeout: 3000
+- assertVisible:
+    text: '^Sign in$'
+    enabled: true
 - tapOn: Sign in
 - extendedWaitUntil:
     visible: YOUR MEMBERSHIP
