@@ -19,14 +19,7 @@ jobs:
     environment: production
     env:
       EXPO_PUBLIC_APP_VARIANT: guest
-      VAY_REVIEW_BUILD_ID: ${{ needs.build_ios.outputs.build_id }}
-      VAY_REVIEW_APP_IDENTIFIER: ${{ needs.build_ios.outputs.app_identifier }}
-      VAY_REVIEW_APP_VERSION: ${{ needs.build_ios.outputs.app_version }}
-      VAY_REVIEW_BUILD_NUMBER: ${{ needs.build_ios.outputs.app_build_version }}
-      VAY_REVIEW_PLATFORM: ${{ needs.build_ios.outputs.platform }}
-      VAY_REVIEW_DISTRIBUTION: ${{ needs.build_ios.outputs.distribution }}
-      VAY_REVIEW_PROFILE: ${{ needs.build_ios.outputs.profile }}
-      VAY_REVIEW_SIMULATOR: ${{ needs.build_ios.outputs.simulator }}
+      VAY_REVIEW_BUILD_METADATA: ${{ toJSON(needs.build_ios.outputs) }}
     params:
       build_id: ${{ needs.build_ios.outputs.build_id }}
       profile: guest-testflight

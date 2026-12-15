@@ -1,0 +1,41 @@
+name: Upload an existing VayHaven Management build
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        type: string
+        required: true
+        description: Exact successful EAS build ID to upload
+      build_number:
+        type: string
+        required: true
+        description: Build number of that same successful binary
+jobs:
+  find_build:
+    name: Find the exact management store build
+    type: get-build
+    params:
+      platform: ios
+      profile: management-testflight
+      distribution: store
+      app_identifier: com.vayhaven.management
+      app_version: '1.0.3'
+      app_build_version: ${{ inputs.build_number }}
+      simulator: false
+  submit_ios:
+    name: Verify and upload the selected existing build
+    needs: [find_build]
+    type: submit
+    environment: production
+    env:
+      EXPO_PUBLIC_APP_VARIANT: management
+      VAY_REVIEW_BUILD_METADATA: ${{ toJSON(needs.find_build.outputs) }}
+      VAY_REVIEW_EXPECTED_BUILD_ID: ${{ inputs.build_id }}
+      VAY_REVIEW_EXPECTED_BUILD_NUMBER: ${{ inputs.build_number }}
+    params:
+      build_id: ${{ needs.find_build.outputs.build_id }}
+      profile: management-testflight
+    hooks:
+      before_submit:
+        - name: Verify exact app, review version, selected ID and store build
+          run: node scripts/check-review-upload.cjs

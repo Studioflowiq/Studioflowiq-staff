@@ -53,10 +53,26 @@ They have not been triggered during preparation. There are no push, schedule, or
 
 The before-submit guard checks the actual build’s bundle, marketing version, profile, iOS/store distribution, non-simulator flag, and a build number newer than Apple’s reviewed build. It rejects a mismatch before upload. It does not guess or reset Expo’s remote counter. The prepared workflows contain no Vendor release job, TestFlight group invitation, public App Review submission, or public-release operation. Uploading a binary to App Store Connect is separate from selecting it for App Review.
 
+Build metadata is transported as one `toJSON(needs.build_ios.outputs)` environment string, then parsed by the guard. This avoids passing a raw boolean output into the job environment schema. The guard accepts only an explicit boolean `false` or string `"false"` for simulator; missing, null or true values still stop upload.
+
 | App | Marketing version | Existing build/submit profile | Bundle | App Store ID |
 | --- | --- | --- | --- | --- |
 | Management | 1.0.3 | management-testflight | com.vayhaven.management | 6823149422 |
 | Guest | 1.0.1 | guest-testflight | com.vayhaven.guest | 6823152178 |
+
+### Upload an existing successful binary without rebuilding
+
+The initial Management run produced successful build `4d4d1198-1335-4c75-b124-813324eeb06f`, version 1.0.3 (11). Its upload job stopped during parameter validation at `env.VAY_REVIEW_SIMULATOR`, before upload execution. Reuse that binary with the corrected manual workflow:
+
+```sh
+EXPO_PUBLIC_APP_VARIANT=management eas workflow:run .eas/workflows/upload-existing-management-review.yml -F build_id=4d4d1198-1335-4c75-b124-813324eeb06f -F build_number=11
+```
+
+The corresponding Guest workflow is `.eas/workflows/upload-existing-guest-review.yml`. Supply `build_id` and `build_number` from a successful Guest binary. Both inputs are required strings. Each workflow uses the documented `get-build` filters for the exact bundle, marketing version, profile, store distribution, non-simulator flag and supplied build number. The before-submit guard additionally requires the returned build ID and number to match the explicit inputs. It never selects a different “latest” build, and these workflows contain no build job.
+
+Start the new upload-existing workflow from the corrected source revision; retrying an old failed job retains its old workflow definition. These workflow/guard changes do not require recompiling Management 11.
+
+Guest build `991e2fe1-175b-4880-894d-a42970079d4f` failed native signing because its provisioning profile lacked Push Notifications and `aps-environment`. It is not an uploadable binary. The newer Guest source registers real push tokens and handles notification taps; the former local-notification-only plugin would remove the entitlement and break those newer paths. Verify the exact Apple identifier’s capability and refresh its matching App Store provisioning profile before another Guest build. The workflow correction does not change Guest app code or entitlements.
 
 Use [the separate physical-device recording instructions](physical-device-deletion-recordings.md) after installing the intended replacement build. Simulator confirmation-screen footage does not show completed deletion.
 
