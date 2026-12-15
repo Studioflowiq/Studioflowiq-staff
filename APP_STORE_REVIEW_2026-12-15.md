@@ -1,0 +1,110 @@
+# Volleza review remediation — December 15, 2026
+
+## Review findings
+
+The review reported that the 6.3-inch iPhone and iPad Pro (2nd generation)
+screenshots did not show the app in use in the majority of the images (2.3.3),
+and that a paid plan could be purchased in the app without Apple In-App Purchase
+(3.1.1). The provided attachment and the two saved November 3 screenshots show
+the sign-in screen. They are not adequate replacements for an in-use screenshot
+set.
+
+## Source fixes prepared
+
+This native review branch is based on `release/volleza-push-testflight`, commit
+`00c317d62f725247a89f9dee8fe96b1d1a509836`. This is the latest identified Volleza
+release source, but the available repository evidence does not establish that
+Apple's reviewed build 1.0.0 (7) was built from that commit.
+
+The WebView now identifies itself with `VollezaNative/1.0`, sets native mode
+before page content loads, hides software purchase promotions, and rejects
+navigation to the software pricing page. It continues to allow the club's
+physical-service payment flows and the existing software subscription status
+page. Navigation tests check those distinctions and the existing origin rules.
+
+The companion Volleza website source has a permanent native software purchase
+policy. The billing service recognizes the explicit native marker and older
+WKWebView user agents. It rejects software checkout and plan changes before
+contacting Square, including when a checkout URL has already been cached. Native
+responses omit catalog offers and checkout URLs. Existing agreement status,
+payment reconciliation, and cancellation remain available. The change does not
+alter prices or the APIs for court reservations, physical club memberships,
+lessons, invoices, or retail purchases.
+
+These are source changes. A JavaScript bundle export is not a signed iOS build
+or evidence of device testing, TestFlight upload, or App Store approval.
+
+## Validation completed
+
+- Native navigation tests: 3 passed.
+- Native TypeScript check: passed.
+- Native iOS JavaScript/Hermes bundle export: passed (664 modules).
+- Website billing and native-policy tests: 11 passed, including preventing a
+  cached software checkout URL from initiating a provider operation and retaining
+  existing-customer cancellation.
+- Website TypeScript check: passed.
+
+## Remaining release work
+
+1. Deploy the companion website policy and verify the deployed native billing
+   responses, along with a normal physical-service payment flow in test mode.
+2. Confirm the final native source and build an incremented production iOS
+   version. The existing EAS production profile uses remote build numbers and
+   `autoIncrement`. Upload the reviewed release candidate to TestFlight.
+3. On that candidate, verify club/member access, a physical booking or invoice
+   flow, the scan feature, and software status/cancellation. Confirm that no
+   software purchase or upgrade path remains accessible in the app.
+4. Capture real authenticated app screens on an iPhone and iPad: member home,
+   court availability/booking, club operations, and scan/check-in as applicable.
+   Use legitimate demonstration records. Do not reuse login-only images or
+   simulate native screens using marketing graphics. Replace the screenshot
+   sets called out in review, including all affected localizations/device sets.
+5. Add a review explanation that accurately describes the software customer
+   model, physical transactions, and the tested build. Provide working review
+   access. Resubmit only after the deployed behavior and assets match the claims.
+
+## Payment model and policy assessment
+
+In the current website source, software agreements belong to records in
+`vol_organizations`. Only a platform administrator or a club owner associated
+with an organization can access software billing. An administrator assigns the
+agreement and the club owner authorizes recurring payment. Member-facing court
+and club payments use separate APIs.
+
+This supports explaining Volleza as organizational club software, but source
+roles alone do not prove eligibility for every App Store payment exception.
+Apple's 3.1.3(c) depends on the actual enterprise sales/access model. Individual
+consumer software subscriptions require a separate IAP assessment. Physical
+goods/services consumed outside the app fall under 3.1.3(e); that does not make
+the Volleza software subscription a physical service. Do not claim a general
+free-companion exemption under 3.1.3(f).
+
+If Volleza is intended to sell software access to individual consumers inside
+the iOS app, this source policy is not a replacement for implementing StoreKit
+products, entitlement validation, restore purchases, and subscription management.
+
+## Review reply draft — use only after release verification
+
+> We have removed software-plan purchase and upgrade flows from the iOS app.
+> Native requests cannot create or retrieve a software checkout link. Existing
+> organizational customers can view their agreement status and cancel future
+> renewals. We have retained payment flows for physical club services, including
+> court bookings and club services delivered outside the app.
+>
+> Volleza's software agreements are assigned to club organizations and authorized
+> by the organization's owner. Please assess the organizational access model
+> described in our review notes under 3.1.3(c), and the physical-service payments
+> under 3.1.3(e). We are not treating the software subscription as a physical
+> club-service purchase.
+>
+> We have also replaced the affected iPhone and iPad screenshots with captures
+> showing the app's actual authenticated workflows. The selected build and the
+> review account details are listed in the review notes.
+
+Do not send the screenshot/build claims above until those steps are completed.
+
+## Primary references
+
+- [App Review Guidelines — 2.3.3 and 3.1](https://developer.apple.com/app-store/review/guidelines/)
+- [App Store Connect screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
+- [Expo EAS workflow jobs and simulator/Maestro artifacts](https://docs.expo.dev/eas/workflows/pre-packaged-jobs/)

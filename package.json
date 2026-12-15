@@ -7,8 +7,9 @@
     "start": "expo start",
     "typecheck": "tsc --noEmit",
     "bundle": "expo export --platform ios",
-    "release:check": "npm run typecheck",
-    "eas-build-post-install": "npm run release:check"
+    "release:check": "npm test && npm run typecheck",
+    "eas-build-post-install": "npm run release:check",
+    "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {
     "expo": "~57.0.32",

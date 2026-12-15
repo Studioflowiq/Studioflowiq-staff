@@ -1,0 +1,45 @@
+name: Volleza review simulator and authenticated screenshots
+on:
+  workflow_dispatch:
+    inputs:
+      iphone_device:
+        type: string
+        default: iPhone 16 Pro
+        description: Available iPhone simulator with an App Store screenshot size
+      ipad_device:
+        type: string
+        default: iPad Pro (12.9-inch) (6th generation)
+        description: Available iPad simulator with an App Store screenshot size
+jobs:
+  simulator:
+    name: Build the review candidate for iOS Simulator
+    type: build
+    params:
+      platform: ios
+      profile: screenshots
+  iphone_screenshots:
+    name: Capture actual iPhone member workflows
+    needs: [simulator]
+    type: maestro
+    environment: production
+    env:
+      MAESTRO_SCREENSHOT_PREFIX: Volleza-iPhone
+    params:
+      build_id: ${{ needs.simulator.outputs.build_id }}
+      flow_path: ./maestro/review-screenshots.yaml
+      device_identifier: ${{ inputs.iphone_device }}
+      record_screen: false
+      retries: 0
+  ipad_screenshots:
+    name: Capture actual iPad member workflows
+    needs: [simulator]
+    type: maestro
+    environment: production
+    env:
+      MAESTRO_SCREENSHOT_PREFIX: Volleza-iPad
+    params:
+      build_id: ${{ needs.simulator.outputs.build_id }}
+      flow_path: ./maestro/review-screenshots.yaml
+      device_identifier: ${{ inputs.ipad_device }}
+      record_screen: false
+      retries: 0

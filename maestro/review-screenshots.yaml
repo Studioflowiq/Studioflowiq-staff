@@ -1,0 +1,96 @@
+appId: com.volleza.app
+name: Authenticated member workflows for App Store screenshots
+---
+# Supply a dedicated member demonstration account using EAS secret variables.
+# Do not use a real customer's account or commit credentials to this file.
+- assertTrue: ${typeof MAESTRO_REVIEW_EMAIL !== 'undefined' && MAESTRO_REVIEW_EMAIL.length > 0}
+- assertTrue: ${typeof MAESTRO_REVIEW_PASSWORD !== 'undefined' && MAESTRO_REVIEW_PASSWORD.length > 0}
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Email address"
+    timeout: 60000
+- tapOn: "Email address"
+- inputText:
+    text: ${MAESTRO_REVIEW_EMAIL}
+    label: Enter the dedicated review account email
+- tapOn: "Password"
+- inputText:
+    text: ${MAESTRO_REVIEW_PASSWORD}
+    label: Enter the dedicated review account password
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Sign in →"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Sign in →"
+- extendedWaitUntil:
+    visible: "Home"
+    timeout: 60000
+- assertNotVisible: "Welcome back."
+- assertVisible: "Scan code"
+- scrollUntilVisible:
+    element:
+      text: "Make time for your next game."
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- extendedWaitUntil:
+    notVisible: "Loading your activities and matches…"
+    timeout: 60000
+- takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-01-member-home
+- scrollUntilVisible:
+    element:
+      text: "Book a court"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    text: "Book a court"
+    index: 0
+- scrollUntilVisible:
+    element:
+      text: "Find your next court."
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- extendedWaitUntil:
+    notVisible: "Checking live court availability…"
+    timeout: 60000
+- takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-02-court-availability
+- scrollUntilVisible:
+    element:
+      text: "My calendar"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    text: "My calendar"
+    index: 0
+- scrollUntilVisible:
+    element:
+      text: "All your plans, together."
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- extendedWaitUntil:
+    notVisible: "Loading your activities and matches…"
+    timeout: 60000
+- takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-03-member-calendar
+- scrollUntilVisible:
+    element:
+      text: "Activities"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    text: "Activities"
+    index: 0
+- scrollUntilVisible:
+    element:
+      text: "Play, learn & connect"
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- extendedWaitUntil:
+    notVisible: "Loading sessions…"
+    timeout: 60000
+- takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-04-club-activities

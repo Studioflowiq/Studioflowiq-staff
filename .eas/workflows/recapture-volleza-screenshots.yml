@@ -1,0 +1,39 @@
+name: Volleza screenshots from an existing simulator build
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        type: string
+        required: true
+        description: Completed iOS simulator build from the reviewed source
+      iphone_device:
+        type: string
+        default: iPhone 16 Pro
+      ipad_device:
+        type: string
+        default: iPad Pro (12.9-inch) (6th generation)
+jobs:
+  iphone_screenshots:
+    name: Capture actual iPhone member workflows
+    type: maestro
+    environment: production
+    env:
+      MAESTRO_SCREENSHOT_PREFIX: Volleza-iPhone
+    params:
+      build_id: ${{ inputs.build_id }}
+      flow_path: ./maestro/review-screenshots.yaml
+      device_identifier: ${{ inputs.iphone_device }}
+      record_screen: false
+      retries: 0
+  ipad_screenshots:
+    name: Capture actual iPad member workflows
+    type: maestro
+    environment: production
+    env:
+      MAESTRO_SCREENSHOT_PREFIX: Volleza-iPad
+    params:
+      build_id: ${{ inputs.build_id }}
+      flow_path: ./maestro/review-screenshots.yaml
+      device_identifier: ${{ inputs.ipad_device }}
+      record_screen: false
+      retries: 0
