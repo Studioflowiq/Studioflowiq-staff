@@ -1,0 +1,50 @@
+name: Retest existing Members simulator build
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        type: string
+        required: true
+        description: Members iOS simulator build with the native scene fix
+jobs:
+  verify_credentials:
+    name: Verify email, password and invitation controls
+    type: maestro
+    environment: preview
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    env:
+      EXPO_PUBLIC_APP_VARIANT: member
+    params:
+      build_id: ${{ inputs.build_id }}
+      device_identifier: Members Review iPhone
+      flow_path: .maestro/members-credentials.yaml
+      record_screen: true
+    hooks:
+      after_checkout:
+        - name: Select an available iPhone on iOS 27 or newer
+          run: python3 scripts/select-review-iphone.py
+  verify_signin:
+    name: Verify existing review login and studio access
+    needs: [verify_credentials]
+    type: maestro
+    environment: preview
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    env:
+      EXPO_PUBLIC_APP_VARIANT: member
+    params:
+      build_id: ${{ inputs.build_id }}
+      device_identifier: Members Review iPhone
+      flow_path: .maestro/members-review-signin.yaml
+    hooks:
+      after_checkout:
+        - name: Select an available iPhone on iOS 27 or newer
+          run: python3 scripts/select-review-iphone.py
+      before_maestro_tests:
+        - name: Require existing review-account variables
+          run: |
+            if [ -z "${MAESTRO_REVIEW_EMAIL:-}" ] || [ -z "${MAESTRO_REVIEW_PASSWORD:-}" ]; then
+              echo "Set MAESTRO_REVIEW_EMAIL and MAESTRO_REVIEW_PASSWORD in the preview environment to run authenticated verification."
+              exit 1
+            fi

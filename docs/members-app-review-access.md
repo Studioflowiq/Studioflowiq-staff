@@ -6,7 +6,7 @@ App Store Connect build 22 was built from Site commit `8f8d70260878a69c60b2caa07
 
 The current Site mobile tree is unchanged from that build's mobile tree: `12982d5ff104d66eddc870be671330ee5ce32221`. The isolated native baseline branch `review/studio-members-build22-source` imports that exact tree, with no application changes. Its commit is `6aada98406c66fa2f80cca4826ee3edde977145c`.
 
-The candidate restores the working account-access path from the newer native SignIn implementation while preserving the build 22 source's MemberCare, phone announcement inbox, staff MFA field, icons, package versions, and other features. It does not replace the application wholesale with the older release branch.
+The candidate restores the working account-access path from the newer native SignIn implementation while preserving the build 22 source's MemberCare, phone announcement inbox, staff MFA field, icons, and other features. It does not replace the application wholesale with the older release branch. The only dependency change is the native scene plugin required by the observed iOS 27 launch crash described below.
 
 ## Resulting sign-in behavior
 
@@ -22,7 +22,24 @@ The auth screen has its own keyboard-avoidance container, staged email/password 
 - All 20 tests passed (`npm test`), including eight added authentication tests. The untouched build 22 source passed its original 12 tests.
 - Member JavaScript/Hermes bundle export passed for iOS (818 modules) and Android (826 modules), using `EXPO_PUBLIC_APP_VARIANT=member npm run bundle`.
 - New Maestro YAML and simulator-selector Python syntax parsed.
+- Fresh iOS prebuild passed with the required scene manifest and factory provider; the generated AppDelegate has no legacy direct window/startup block.
 - Actual authenticated access using the review account remains unverified until the simulator workflow runs. No review password or live session was read or stored in source.
+
+## First simulator result: native launch crash
+
+The simulator binary built successfully from `1552cc86b1bc17c42986d825492e7d43fa48282d` as EAS build `c2faa852-d9e8-4d23-99dc-17bd3c88f184`. The first test then failed before reaching the email field. Its screenshot shows the simulator home screen, and the crash report records `SIGTRAP` in `UIApplicationEvaluateRuntimeIssueForNoSceneLifecycleAdoption`. The simulator log explicitly reports that the application failed to launch because the UIScene life cycle is required.
+
+The produced app's Info.plist confirms `com.studioflowiq.members`, `DTSDKName=iphonesimulator27.1`, `DTXcode=2710`, and no `UIApplicationSceneManifest`. This is a native startup incompatibility, not a bad field selector, and requires a rebuilt binary. It is separate from the confirmed build 22 sign-in UI problem; it does not establish how the reviewed build 22 behaved under its original build toolchain.
+
+For the Member variant, `app.config.js` now enables `ios.enableSceneSupport` through `expo-build-properties` 57.0.24. Expo 57.0.27 already includes the needed runtime. The lockfile adds that plugin and its required `@expo/schema-utils` patch (57.0.2 → 57.0.3), with no other dependency changes. The Staff variant's configuration is unchanged.
+
+Fresh prebuild emits a `UIApplicationSceneManifest` with `EXExpoAppSceneDelegate` and makes the AppDelegate implement `ExpoReactNativeFactoryProvider`; it removes the legacy `UIWindow(frame:)` / `factory.startReactNative(...)` startup. This uses Expo's supported SDK 57 migration path. The simulator selector now requires iOS 27 or newer so an older runtime cannot conceal the same launch incompatibility.
+
+Evidence is preserved locally under `/workspace/scratch/84de88af479e/native-studio-members-review-20261215/.qa/`: `candidate-run1.tar.gz`, `run1/crash-report.txt`, `run1/device-simulator.log`, `run1/commands.json`, and `run1/step-004-assertCondition-field-member-email.png`. These artifacts are excluded from Git.
+
+Expo Doctor 1.21.9 reports 20/21 checks passing after refreshing its version metadata. Its only failed check recommends available Expo/media/notification patches and TypeScript 6 rather than the existing 5.9.3. Schema, peer dependencies, native tooling, duplicate dependencies, and Hermes-regression checks pass. The existing TypeScript compiler and all application tests/export checks pass; unrelated dependencies have not been upgraded to silence recommendations.
+
+Primary references: [Expo SDK 57 scene-support property](https://docs.expo.dev/versions/v57.0.0/sdk/build-properties/#pluginconfigtypeios), [Expo scene-life-cycle migration](https://github.com/expo/fyi/blob/main/ios-scene-lifecycle.md#staying-on-sdk-57-with-xcode-27), and [Expo issue 46664 with the supported SDK 57 configuration](https://github.com/expo/expo/issues/46664).
 
 ## Simulator verification
 
@@ -30,7 +47,9 @@ In Expo project `studioflowiq-team/studioflowiq-membersstudioflowiq-members`, ru
 
 The workflow creates a new Members simulator binary from this source. It first tests email/password editing, changing email, and invalid-invitation handling. It then uses the existing `MAESTRO_REVIEW_EMAIL` and `MAESTRO_REVIEW_PASSWORD` in the Expo `preview` environment to sign in, reach the home, classes, reservations, and account screens, restore the session after relaunch, and sign out. Missing environment values fail the authenticated step explicitly.
 
-The selector logs the actual installed iPhone model and runtime. The tests do not reserve or cancel classes, make purchases, change account details, or delete accounts. This workflow contains no production build or App Store upload job.
+The selector requires iOS 27 or newer and logs the actual installed iPhone model and runtime. The tests do not reserve or cancel classes, make purchases, change account details, or delete accounts. This workflow contains no production build or App Store upload job.
+
+For subsequent test-only corrections or review-variable setup, `.eas/workflows/retest-members-review.yml` accepts an existing simulator `build_id` and runs both test stages without another build. Do not use the first crashed binary above to verify the scene fix; that fix requires the new native build.
 
 ## Release handoff
 

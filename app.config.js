@@ -6,7 +6,7 @@ module.exports = ({ config }) => {
     slug: 'studioflowiq-membersstudioflowiq-members',
     owner: 'studioflowiq-team',
     scheme: 'studioflowiq-members',
-    plugins: [...(config.plugins || [])],
+    plugins: [...(config.plugins || []), ['expo-build-properties', { ios: { enableSceneSupport: true } }]],
     ios: { ...config.ios, bundleIdentifier: 'com.studioflowiq.members', infoPlist: { ...config.ios.infoPlist, NSCameraUsageDescription: 'Take a photo for your member profile.', NSPhotoLibraryUsageDescription: 'Choose a photo for your member profile.' } },
     android: { ...config.android, package: 'com.studioflowiq.members', adaptiveIcon: { ...config.android.adaptiveIcon, foregroundImage: './assets/member-pass-icon.png' } },
     extra: { ...config.extra, appVariant: 'member', eas: { projectId: 'bf5fc323-f8ac-4a1f-a208-a7652a012ba9' } },
