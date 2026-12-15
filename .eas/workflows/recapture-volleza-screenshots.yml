@@ -1,0 +1,95 @@
+name: Volleza screenshots from an existing simulator build
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        type: string
+        required: true
+        description: Completed iOS simulator build with verified UIKit scene support
+      iphone_device:
+        type: string
+        default: iPhone 16 Pro
+      ipad_device:
+        type: string
+        default: iPad Pro (12.9-inch) (6th generation)
+      ios_runtime:
+        type: string
+        default: '27.0'
+        description: Installed runtime supporting the exact screenshot devices; inventory confirms 27.0
+jobs:
+  iphone_screenshots:
+    name: Capture actual iPhone assigned workflows
+    type: maestro
+    environment: production
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    env:
+      MAESTRO_SCREENSHOT_PREFIX: Volleza-iPhone
+      VOLLEZA_CAPTURE_DEVICE: ${{ inputs.iphone_device }}
+      VOLLEZA_CAPTURE_SIMULATOR: Volleza-review-iPhone
+      VOLLEZA_CAPTURE_RUNTIME: ${{ inputs.ios_runtime }}
+      VOLLEZA_CAPTURE_BUILD_ID: ${{ inputs.build_id }}
+      VOLLEZA_CAPTURE_WIDTH: '1206'
+      VOLLEZA_CAPTURE_HEIGHT: '2622'
+    hooks:
+      after_checkout:
+        - name: Inspect credentials and prepare the exact iPhone simulator
+          run: node maestro/prepare-simulator.mjs
+        - uses: eas/upload_artifact
+          if: ${{ always() }}
+          with:
+            type: other
+            name: Volleza-iPhone-simulator-inventory
+            path: review-artifacts/simulator-inventory.json
+      after_maestro_tests:
+        - name: Verify and collect original iPhone screenshots
+          run: node maestro/collect-screenshots.mjs
+        - uses: eas/upload_artifact
+          with:
+            type: other
+            name: Volleza-iPhone-review-screenshots
+            path: review-artifacts/**/*
+    params:
+      build_id: ${{ inputs.build_id }}
+      flow_path: ./maestro/review-screenshots.yaml
+      device_identifier: Volleza-review-iPhone
+      record_screen: false
+      retries: 0
+  ipad_screenshots:
+    name: Capture actual iPad assigned workflows
+    type: maestro
+    environment: production
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    env:
+      MAESTRO_SCREENSHOT_PREFIX: Volleza-iPad
+      VOLLEZA_CAPTURE_DEVICE: ${{ inputs.ipad_device }}
+      VOLLEZA_CAPTURE_SIMULATOR: Volleza-review-iPad
+      VOLLEZA_CAPTURE_RUNTIME: ${{ inputs.ios_runtime }}
+      VOLLEZA_CAPTURE_BUILD_ID: ${{ inputs.build_id }}
+      VOLLEZA_CAPTURE_WIDTH: '2048'
+      VOLLEZA_CAPTURE_HEIGHT: '2732'
+    hooks:
+      after_checkout:
+        - name: Inspect credentials and prepare the exact iPad simulator
+          run: node maestro/prepare-simulator.mjs
+        - uses: eas/upload_artifact
+          if: ${{ always() }}
+          with:
+            type: other
+            name: Volleza-iPad-simulator-inventory
+            path: review-artifacts/simulator-inventory.json
+      after_maestro_tests:
+        - name: Verify and collect original iPad screenshots
+          run: node maestro/collect-screenshots.mjs
+        - uses: eas/upload_artifact
+          with:
+            type: other
+            name: Volleza-iPad-review-screenshots
+            path: review-artifacts/**/*
+    params:
+      build_id: ${{ inputs.build_id }}
+      flow_path: ./maestro/review-screenshots.yaml
+      device_identifier: Volleza-review-iPad
+      record_screen: false
+      retries: 0

@@ -1,0 +1,113 @@
+name: Verify the compiled Volleza native app without signing in
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        type: string
+        required: true
+        default: 9f710f66-d236-4889-bdb7-2ce5aabb57c8
+        description: Completed simulator build with UIKit scene support
+jobs:
+  iphone_launch:
+    name: Verify native launch on the exact iPhone screenshot device
+    type: maestro
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    env:
+      MAESTRO_SCREENSHOT_PREFIX: Volleza-launch-iPhone
+      VOLLEZA_CAPTURE_DEVICE: iPhone 16 Pro
+      VOLLEZA_CAPTURE_SIMULATOR: Volleza-launch-iPhone
+      VOLLEZA_CAPTURE_RUNTIME: '27.0'
+      VOLLEZA_CAPTURE_BUILD_ID: ${{ inputs.build_id }}
+      VOLLEZA_CAPTURE_WIDTH: '1206'
+      VOLLEZA_CAPTURE_HEIGHT: '2622'
+    params:
+      build_id: ${{ inputs.build_id }}
+      flow_path: ./maestro/verify-launch.yaml
+      device_identifier: Volleza-launch-iPhone
+      record_screen: false
+      retries: 0
+    hooks:
+      after_checkout:
+        - run: node maestro/prepare-simulator.mjs --launch-only
+        - uses: eas/upload_artifact
+          if: ${{ always() }}
+          with:
+            type: other
+            name: Volleza-iPhone-launch-inventory
+            path: review-artifacts/simulator-inventory.json
+      after_maestro_tests:
+        - run: node maestro/collect-launch-evidence.mjs
+        - uses: eas/upload_artifact
+          with:
+            type: other
+            name: Volleza-iPhone-anonymous-launch
+            path: review-artifacts/**/*
+  ipad_launch:
+    name: Verify native launch on the exact iPad screenshot device
+    type: maestro
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    env:
+      MAESTRO_SCREENSHOT_PREFIX: Volleza-launch-iPad
+      VOLLEZA_CAPTURE_DEVICE: iPad Pro (12.9-inch) (6th generation)
+      VOLLEZA_CAPTURE_SIMULATOR: Volleza-launch-iPad
+      VOLLEZA_CAPTURE_RUNTIME: '27.0'
+      VOLLEZA_CAPTURE_BUILD_ID: ${{ inputs.build_id }}
+      VOLLEZA_CAPTURE_WIDTH: '2048'
+      VOLLEZA_CAPTURE_HEIGHT: '2732'
+    params:
+      build_id: ${{ inputs.build_id }}
+      flow_path: ./maestro/verify-launch.yaml
+      device_identifier: Volleza-launch-iPad
+      record_screen: false
+      retries: 0
+    hooks:
+      after_checkout:
+        - run: node maestro/prepare-simulator.mjs --launch-only
+        - uses: eas/upload_artifact
+          if: ${{ always() }}
+          with:
+            type: other
+            name: Volleza-iPad-launch-inventory
+            path: review-artifacts/simulator-inventory.json
+      after_maestro_tests:
+        - run: node maestro/collect-launch-evidence.mjs
+        - uses: eas/upload_artifact
+          with:
+            type: other
+            name: Volleza-iPad-anonymous-launch
+            path: review-artifacts/**/*
+  ios_27_1_launch:
+    name: Verify native launch on the installed iOS 27.1 hardware
+    type: maestro
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    env:
+      MAESTRO_SCREENSHOT_PREFIX: Volleza-launch-Duo
+      VOLLEZA_CAPTURE_DEVICE: iPhone Duo
+      VOLLEZA_CAPTURE_SIMULATOR: Volleza-launch-Duo
+      VOLLEZA_CAPTURE_RUNTIME: '27.1'
+      VOLLEZA_CAPTURE_BUILD_ID: ${{ inputs.build_id }}
+    params:
+      build_id: ${{ inputs.build_id }}
+      flow_path: ./maestro/verify-launch.yaml
+      device_identifier: Volleza-launch-Duo
+      record_screen: false
+      retries: 0
+    hooks:
+      after_checkout:
+        - run: node maestro/prepare-simulator.mjs --launch-only
+        - uses: eas/upload_artifact
+          if: ${{ always() }}
+          with:
+            type: other
+            name: Volleza-iOS-27-1-launch-inventory
+            path: review-artifacts/simulator-inventory.json
+      after_maestro_tests:
+        - run: node maestro/collect-launch-evidence.mjs
+        - uses: eas/upload_artifact
+          with:
+            type: other
+            name: Volleza-iOS-27-1-anonymous-launch
+            path: review-artifacts/**/*

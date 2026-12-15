@@ -1,0 +1,47 @@
+appId: com.volleza.app
+name: Authenticated assigned workflows for App Store screenshots
+---
+# Supply the existing App Review demonstration account using EAS secret variables.
+# Do not use a real customer's account or commit credentials to this file.
+- assertTrue: ${typeof MAESTRO_REVIEW_EMAIL !== 'undefined' && MAESTRO_REVIEW_EMAIL.length > 0 && !/^(<redacted>|\[redacted\]|redacted|\*{3,}|[•●]{3,})$/i.test(MAESTRO_REVIEW_EMAIL.trim())}
+- assertTrue: ${typeof MAESTRO_REVIEW_PASSWORD !== 'undefined' && MAESTRO_REVIEW_PASSWORD.length > 0 && !/^(<redacted>|\[redacted\]|redacted|\*{3,}|[•●]{3,})$/i.test(MAESTRO_REVIEW_PASSWORD.trim())}
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Email address"
+    timeout: 60000
+- tapOn: "Email address"
+- inputText:
+    text: ${MAESTRO_REVIEW_EMAIL}
+    label: Enter the dedicated review account email
+- tapOn: "Password"
+- inputText:
+    text: ${MAESTRO_REVIEW_PASSWORD}
+    label: Enter the dedicated review account password
+- hideKeyboard
+- scrollUntilVisible:
+    element:
+      text: "Sign in →"
+    direction: DOWN
+    timeout: 15000
+- tapOn: "Sign in →"
+- extendedWaitUntil:
+    visible: "Sign out"
+    timeout: 60000
+- assertNotVisible: "Welcome back."
+- assertVisible: "Scan code"
+- takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-authenticated-portal
+- evalScript: ${output.captureRole = ''}
+- runFlow:
+    when:
+      visible: "(?s).*(Super Admin workspace|Club owner workspace|Demo owner workspace|Manager workspace).*"
+    file: workspace-captures.yaml
+- runFlow:
+    when:
+      visible: ".* · Front desk"
+    file: front-desk-captures.yaml
+- runFlow:
+    when:
+      true: ${output.captureRole === ''}
+    file: member-captures.yaml
+- assertTrue: ${output.captureRole !== ''}

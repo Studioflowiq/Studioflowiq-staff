@@ -1,0 +1,15 @@
+name: Upload a verified Volleza build to TestFlight
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        type: string
+        required: true
+        description: Verified production iOS build ID for com.volleza.app
+jobs:
+  upload:
+    name: Upload the selected production build to App Store Connect
+    type: submit
+    params:
+      build_id: ${{ inputs.build_id }}
+      profile: production

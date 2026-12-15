@@ -10,7 +10,7 @@ Notifications.setNotificationHandler({
 });
 
 export function clubPushRequest(url:string,data:string):string|null {
-  if(navigationTarget(url)!=='internal'||new URL(url).pathname!=='/member'||data.length>1024)return null;
+  if(navigationTarget(url)!=='internal'||!['/member','/workforce'].includes(new URL(url).pathname)||data.length>1024)return null;
   try {
     const message=JSON.parse(data);
     return message?.action==='enableClubPush'&&typeof message.scope==='string'&&message.scope.length<=240 ? message.scope : null;
@@ -31,6 +31,7 @@ export async function registerClubPush() {
 
 export function clubPushLink(response:Notifications.NotificationResponse) {
   const data=response.notification.request.content.data;
+  if(response.actionIdentifier===Notifications.DEFAULT_ACTION_IDENTIFIER&&data?.kind==='workforce-announcement'&&typeof data.id==='string'&&/^workforce:[a-zA-Z0-9:._-]{1,240}$/.test(data.id))return APP_ORIGIN+'/workforce?view=Messages&notice='+encodeURIComponent(data.id);
   if(response.actionIdentifier!==Notifications.DEFAULT_ACTION_IDENTIFIER||data?.kind!=='club-announcement'||
      typeof data.id!=='string'||!/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/.test(data.id))return null;
   return APP_ORIGIN+'/member?view=inbox&notice='+data.id;

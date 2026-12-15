@@ -1,0 +1,76 @@
+appId: com.volleza.app
+name: Actual assigned member portal
+---
+- evalScript: ${output.captureRole = 'member'}
+- scrollUntilVisible:
+    element:
+      text: "More time on court. Everything you need, right here."
+    direction: DOWN
+    timeout: 30000
+- extendedWaitUntil:
+    notVisible: "Loading your member portal…"
+    timeout: 60000
+- scrollUntilVisible:
+    element:
+      text: "Make time for your next game."
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- extendedWaitUntil:
+    notVisible: "Loading your activities and matches…"
+    timeout: 60000
+- takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-01-member-home
+- scrollUntilVisible:
+    element:
+      text: "Book a court"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    text: "Book a court"
+    index: 0
+- scrollUntilVisible:
+    element:
+      text: "Find your next court."
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- extendedWaitUntil:
+    notVisible: "Checking live court availability…"
+    timeout: 60000
+- takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-02-court-availability
+- scrollUntilVisible:
+    element:
+      text: "My calendar"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    text: "My calendar"
+    index: 0
+- scrollUntilVisible:
+    element:
+      text: "All your plans, together."
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- extendedWaitUntil:
+    notVisible: "Loading your activities and matches…"
+    timeout: 60000
+- takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-03-member-calendar
+- scrollUntilVisible:
+    element:
+      text: "Activities"
+    direction: UP
+    timeout: 30000
+- tapOn:
+    text: "Activities"
+    index: 0
+- scrollUntilVisible:
+    element:
+      text: "Play, learn & connect"
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- extendedWaitUntil:
+    notVisible: "Loading sessions…"
+    timeout: 60000
+- takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-04-club-activities
