@@ -1,0 +1,46 @@
+name: Retest foreground and sign-in on the existing iPad build
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        type: string
+        required: true
+        description: Existing AV8 iOS simulator build to verify
+jobs:
+  verify_foreground:
+    name: Verify the corrected background/foreground check
+    type: maestro
+    environment: preview
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    params:
+      build_id: ${{ inputs.build_id }}
+      device_identifier: "AV8 Review iPad"
+      flow_path: .maestro/ipad-account-foreground.yaml
+      record_screen: true
+    hooks:
+      after_checkout:
+        - name: Select an available 11-inch iPad
+          run: python3 scripts/select-review-ipad.py
+  verify_signin:
+    name: Verify review sign-in and membership session
+    needs: [verify_foreground]
+    type: maestro
+    environment: preview
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    params:
+      build_id: ${{ inputs.build_id }}
+      device_identifier: "AV8 Review iPad"
+      flow_path: .maestro/ipad-account-signin.yaml
+    hooks:
+      after_checkout:
+        - name: Select an available 11-inch iPad
+          run: python3 scripts/select-review-ipad.py
+      before_maestro_tests:
+        - name: Require the existing review account
+          run: |
+            if [ -z "${MAESTRO_REVIEW_EMAIL:-}" ] || [ -z "${MAESTRO_REVIEW_PASSWORD:-}" ]; then
+              echo "Set MAESTRO_REVIEW_EMAIL and MAESTRO_REVIEW_PASSWORD in the preview environment to run authenticated verification."
+              exit 1
+            fi

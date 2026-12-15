@@ -49,6 +49,7 @@ name: iPad account controls remain responsive
 - pressKey: Home
 - launchApp:
     clearState: false
+    stopApp: false
 - assertVisible: "Welcome back."
 - tapOn: "you@example.com"
 - inputText: "foreground-check@example.invalid"

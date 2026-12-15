@@ -2,6 +2,12 @@
 
 This candidate targets the December 1, 2026 App Review report that the login and registration page did not respond on an iPad Air 11-inch (M3), iPadOS 27.2.1. It is based on `av8fly-ios` commit `912e51145572a3f6aa9414f842e4e0e24623bf43`. The existing December 2 review branch adds a test workflow without changing the application code.
 
+## Reviewed build provenance
+
+Expo identifies the actual reviewed build 31 as `c5a6685842f9fdce5cf9bdd51f670fca77b58535`, titled “Share the iOS sign-in cookie store with native billing.” That commit is unavailable in the connected GitHub repository and AV8 Site history. Its title suggests the cookie change may already be present in build 31; this candidate does not establish cookie isolation as the cause of that rejection.
+
+Compared with the accessible cookie-fix commit `9389cec`, this candidate preserves the dependency manifests/lockfile, app/EAS configuration, native modules/plugins, assets, `lib/`, and `AppleMembership.tsx` unchanged. Exact source-tree comparison with build 31 remains unresolved. The new interaction work is modal sequencing, guide removal, and WebView recovery.
+
 ## Source findings and changes
 
 - Opening Account & sign in from the feature drawer previously changed screens while the native drawer was dismissing. The per-screen effect could present another native Modal for the feature guide during that transition. The guide now stays inside the app view tree and is removed completely when closed. On iOS, drawer navigation waits for `onDismiss`, which also prevents overlapping the billing Modal. This addresses a plausible native touch-blocking cause; the exact review failure still requires device verification.
@@ -15,6 +21,14 @@ This candidate targets the December 1, 2026 App Review report that the login and
 - Tests: 41 passed, 0 failed (`npm test`). The base branch had 28 of 29 tests passing; its external-checkout test relied on an outdated React hook index. That test now exercises the actual navigation and dismiss controls.
 - iOS JavaScript/Hermes bundle: passed (`npm run bundle`, 774 modules).
 - Native iPad simulator, signed device build, and App Review acceptance: pending. JavaScript tests and an exported bundle do not prove UIKit touch behavior.
+
+### First simulator result and targeted retest
+
+Simulator build `11c7ebf5-446d-4d5c-be2e-1851fe1f2a31` compiled successfully from application commit `fc641992cf0a85ff4594cc5b4a6cda8318e92f4b`. The first interaction run completed all three drawer/guide cycles, email typing, password visibility, registration-name typing, reset navigation, and return to sign-in. Its failure screenshot shows the normal Go / No-Go start screen after Home followed by `launchApp`.
+
+The failed step was a test error: Maestro stops the app by default even with `clearState: false`. The log confirms a process stop before the failed expectation of the account page. The foreground check now sets `stopApp: false`, as documented by Maestro. This correction does not change application code.
+
+Use `.eas/workflows/retest-ipad-account.yml` with the existing simulator build ID above. It verifies the corrected foreground path and then the real review-account sign-in stage that the first run skipped. It reuses the binary and does not repeat the already completed three-cycle interaction sequence. The complete fresh-build workflow also contains the corrected foreground setting. Authenticated access remains pending until that test passes.
 
 ## Run the candidate on iPad
 
