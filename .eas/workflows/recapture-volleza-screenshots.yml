@@ -14,8 +14,8 @@ on:
         default: iPad Pro (12.9-inch) (6th generation)
       ios_runtime:
         type: string
-        default: '27.1'
-        description: Installed iOS 27 runtime for current SDK launch verification
+        default: '27.0'
+        description: Installed runtime supporting the exact screenshot devices; inventory confirms 27.0
 jobs:
   iphone_screenshots:
     name: Capture actual iPhone assigned workflows

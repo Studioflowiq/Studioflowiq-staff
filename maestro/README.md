@@ -37,10 +37,18 @@ does. The website deployment is a separate required step.
 
 ## Run and collect
 
-For the current review, run `.eas/workflows/review-volleza-screenshots.yml` to
-compile the UIKit scene-support setting and test the resulting application on
-iOS 27.1. Both the build profile and Maestro jobs pin
-`macos-tahoe-26.6-xcode-27.1`. This native lifecycle setting requires a rebuild.
+The scene-support simulator build `9f710f66-d236-4889-bdb7-2ce5aabb57c8`
+compiled successfully from `eb4320718e108d8d217e618131a3e2f49df469f3`.
+Reuse that binary for the current launch checks and captures. Subsequent changes
+to the harness do not require another application build. Both the build profile
+and Maestro jobs pin `macos-tahoe-26.6-xcode-27.1`.
+
+Run `.eas/workflows/verify-volleza-launch.yml` to check anonymous native launch
+and portal navigation without using any review credentials. It verifies the
+actual screenshot hardware on iOS 27.0 and iPhone Duo on iOS 27.1. These login
+images are explicitly diagnostic evidence, not App Store screenshots. Once the
+real review secrets have been entered securely, run the authenticated recapture
+workflow on the same compiled build.
 
 The earlier simulator build `d0abb1e4-29e8-43e1-b8ea-e317cda5999a` came from
 commit `e97a9b8cef8ad7f5b0de369a5a4c2e8719abeeca`, before the scene-support
@@ -59,10 +67,18 @@ uses that stable name. Defaults remain iPhone 16 Pro and iPad Pro (12.9-inch)
 hardware type or compatible runtime produces an explicit error and inventory;
 there is no silent substitution of another device class.
 
-The runtime input defaults to iOS 27.1. It does not silently fall back to an
-older operating system. Change it only to an installed iOS 27 runtime shown by
-the inventory. A successful boot alone does not prove application launch; the
-flow must launch and sign into the real app before capturing any store image.
+The actual runner inventory explains the explicit runtime choice: installed
+iOS 27.0 supports iPhone 16 Pro and iPad Pro (12.9-inch, 6th generation), while
+the installed iOS 27.1 runtime supports only iPhone Duo. Authenticated capture
+inputs therefore default to iOS 27.0 for the requested native pixel sizes.
+Unsupported model/runtime pairings still fail; the script does not silently
+substitute hardware or fall back to another OS. The separate Duo launch check
+covers iOS 27.1 without presenting its images as another device's screenshots.
+
+For a future native application change, run
+`.eas/workflows/review-volleza-screenshots.yml` to compile and capture the new
+candidate. A successful boot alone does not prove application launch; the flow
+must launch and sign into the real app before capturing any store image.
 
 If a device name is unavailable or a UI selector needs adjustment, keep the
 new completed simulator build ID and run

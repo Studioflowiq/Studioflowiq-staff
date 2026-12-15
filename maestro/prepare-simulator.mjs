@@ -5,6 +5,7 @@ const simctl = (...args) => execFileSync('xcrun', ['simctl', ...args], {encoding
 const deviceName = process.env.VOLLEZA_CAPTURE_DEVICE;
 const simulatorName = process.env.VOLLEZA_CAPTURE_SIMULATOR;
 const requestedRuntime = process.env.VOLLEZA_CAPTURE_RUNTIME;
+const launchOnly = (process.argv || []).includes('--launch-only');
 if (!deviceName || !simulatorName) throw new Error('Set VOLLEZA_CAPTURE_DEVICE and VOLLEZA_CAPTURE_SIMULATOR.');
 
 const inventory = {
@@ -18,6 +19,8 @@ console.log('Installed iPhone/iPad hardware types:', inventory.deviceTypes.filte
 console.log('Installed iOS runtimes:', inventory.runtimes.filter(r => r.identifier.includes('.iOS-')).map(r => ({name: r.name, identifier: r.identifier, available: r.isAvailable})));
 console.log('Available simulator names:', Object.values(inventory.devices).flat().filter(d => d.isAvailable).map(d => d.name));
 
+// Anonymous native checks do not read or use review credentials.
+if (!launchOnly) {
 // Report only names and presence; never print credential values or lengths.
 const required = ['MAESTRO_REVIEW_EMAIL', 'MAESTRO_REVIEW_PASSWORD'];
 const missing = required.filter(name => !process.env[name]?.trim());
@@ -25,6 +28,7 @@ const placeholder = /^(?:<redacted>|\[redacted\]|redacted|\*{3,}|[•●]{3,})$/
 const masked = required.filter(name => placeholder.test(process.env[name]?.trim() || ''));
 for (const name of required) console.log(`${name}: ${missing.includes(name) ? 'MISSING' : masked.includes(name) ? 'PLACEHOLDER' : 'configured'}`);
 if (missing.length || masked.length) throw new Error(`Enter the existing App Review account's actual ${[...missing, ...masked].join(' and ')} securely in this Expo project's production environment. Masked display text is not a credential. No app rebuild is required for an environment correction.`);
+} else console.log('Anonymous launch check: review credentials are not used.');
 
 const type = inventory.deviceTypes.find(d => d.name === deviceName);
 if (!type) throw new Error(`The installed Xcode does not support hardware type ${deviceName}. Choose a supported type from the inventory; do not resize another device's captures.`);
@@ -54,6 +58,7 @@ if (!device) {
   console.log(`Created ${deviceName} on ${runtime} as ${simulatorName}.`);
 }
 const metadata = {
+  purpose: launchOnly ? 'anonymous native launch validation, not App Store screenshots' : 'authenticated assigned-portal capture',
   buildId: process.env.VOLLEZA_CAPTURE_BUILD_ID,
   workflowCommit: execFileSync('git', ['rev-parse', 'HEAD'], {encoding: 'utf8'}).trim(),
   hardwareType: type.name,

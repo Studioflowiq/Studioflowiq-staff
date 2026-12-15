@@ -12,8 +12,8 @@ on:
         description: Available iPad simulator with an App Store screenshot size
       ios_runtime:
         type: string
-        default: '27.1'
-        description: Installed iOS 27 runtime for current SDK launch verification
+        default: '27.0'
+        description: Installed runtime supporting the exact screenshot devices; inventory confirms 27.0
 jobs:
   simulator:
     name: Build the review candidate for iOS Simulator

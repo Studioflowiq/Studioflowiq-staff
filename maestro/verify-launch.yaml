@@ -1,0 +1,24 @@
+appId: com.volleza.app
+name: Anonymous native launch and portal controls
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: "Email address"
+    timeout: 60000
+- assertVisible: "Password"
+- assertVisible: "Scan code"
+- assertNotVisible: "Could not load Volleza. Check your connection and try again."
+- tapOn: "Club portal"
+- extendedWaitUntil:
+    visible: "Email address"
+    timeout: 60000
+- tapOn: "Member portal"
+- extendedWaitUntil:
+    visible: "Email address"
+    timeout: 60000
+- assertVisible: "Password"
+- assertVisible: "Scan code"
+# This is diagnostic evidence only. It never enters credentials or becomes
+# part of the authenticated App Store screenshot artifact.
+- takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-login

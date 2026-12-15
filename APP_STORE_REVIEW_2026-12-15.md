@@ -43,7 +43,9 @@ The current review candidate also opts Expo SDK 57 into the UIKit scene
 lifecycle using `expo-build-properties` 57.0.24 and
 `ios.enableSceneSupport: true`. This is the official migration required for an
 SDK 57 app built with Xcode 27. Production and screenshot profiles now pin
-Xcode 27.1, and screenshot tests target iOS 27.1. The existing role navigation,
+Xcode 27.1. Actual runner inventory supports the requested screenshot hardware
+on iOS 27.0; the separately installed iOS 27.1 runtime supports only iPhone Duo,
+which has its own anonymous launch check. The existing role navigation,
 workforce notifications, scanner, and software-payment guards are unchanged by
 this lifecycle configuration. A new native build is required to validate it.
 
@@ -55,7 +57,8 @@ this lifecycle configuration. A new native build is required to validate it.
 - UIKit scene prebuild: generated `UIApplicationSceneManifest` with
   `EXExpoAppSceneDelegate` and an `ExpoReactNativeFactoryProvider` AppDelegate;
   the legacy AppDelegate window/startup code is absent. Runtime launch on
-  iOS 27.1 remains to be verified in the new simulator build.
+  iOS 27 remains to be verified using the successfully compiled simulator build
+  `9f710f66-d236-4889-bdb7-2ce5aabb57c8`.
 - Website billing and native-policy tests: 11 passed, including preventing a
   cached software checkout URL from initiating a provider operation and retaining
   existing-customer cancellation.
