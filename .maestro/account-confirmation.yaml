@@ -1,0 +1,39 @@
+appId: ${MAESTRO_APP_ID}
+name: Sign in and inspect account deletion without deleting
+---
+- launchApp:
+    clearState: true
+- tapOn: "(?i)Support"
+- assertVisible: "My account"
+- tapOn: "Open account settings"
+- extendedWaitUntil:
+    visible: "Email"
+    timeout: 45000
+- tapOn: "Email"
+- inputText: ${MAESTRO_REVIEW_EMAIL}
+- tapOn: "Password"
+- inputText: ${MAESTRO_REVIEW_PASSWORD}
+- hideKeyboard
+- tapOn: "Sign in"
+- scrollUntilVisible:
+    element:
+      text: "Delete my account"
+    direction: DOWN
+    timeout: 45000
+- takeScreenshot: account-settings-before-delete
+- tapOn: "Delete my account"
+- extendedWaitUntil:
+    visible: "Confirm permanent deletion"
+    timeout: 30000
+- takeScreenshot: account-confirmation-before-delete
+- scrollUntilVisible:
+    element:
+      text: "Permanently delete my account"
+    direction: DOWN
+- assertVisible: "Type DELETE to confirm"
+- takeScreenshot: account-confirmation-controls
+# Deliberately leave both the password and DELETE fields empty. This workflow
+# never taps the destructive submit button and never deletes a live account.
+- tapOn: "Keep my account"
+- assertVisible: "Delete my account"
+- takeScreenshot: account-kept

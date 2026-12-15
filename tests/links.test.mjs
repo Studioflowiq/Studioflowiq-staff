@@ -1,6 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {activationURL,navigationKind,allowPaymentFrame,operationalNotificationURL} from '../lib/links.mjs';
+import {activationURL,navigationKind,allowPaymentFrame,operationalNotificationURL,accountURL} from '../lib/links.mjs';
+test('account settings open the correct app and software billing cannot navigate inside it',()=>{
+ for(const variant of ['management','guest','vendor']){
+  const target=new URL(accountURL(variant));
+  assert.equal(target.origin,'https://vayhaven.com');
+  assert.equal(target.searchParams.get('app'),variant==='management'?'manager':variant);
+  assert.equal(target.searchParams.get('view'),'My account');
+  assert.equal(navigationKind(target.href),'internal');
+ }
+ assert.equal(accountURL('unknown'),null);
+ assert.equal(navigationKind('https://vayhaven.com/api/software-billing'),'blocked');
+ assert.equal(navigationKind('https://vayhaven.com/api/software-billing/checkout'),'blocked');
+ assert.equal(navigationKind('https://vayhaven.com/api/payments'),'internal');
+ assert.equal(navigationKind('https://checkout.stripe.com/physical-reservation'),'external');
+});
 test('push taps retain the notification identity through cold start and sign-in',()=>{
  for(const variant of ['vendor','guest','management']){
   const url=new URL(operationalNotificationURL({vayhavenNotifications:true,notificationId:'post-message-123-user-456'},variant));

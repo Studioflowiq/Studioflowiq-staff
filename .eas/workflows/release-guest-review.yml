@@ -1,0 +1,43 @@
+name: Build and upload VayHaven Guest replacement
+on:
+  workflow_dispatch: {}
+jobs:
+  build_ios:
+    name: Build guest for the existing App Store record
+    type: build
+    environment: production
+    env:
+      EXPO_PUBLIC_APP_VARIANT: guest
+    params:
+      platform: ios
+      profile: guest-testflight
+      message: Account deletion and native review corrections
+  find_build:
+    name: Verify the completed guest App Store build
+    needs: [build_ios]
+    type: get-build
+    params:
+      platform: ios
+      profile: guest-testflight
+      distribution: store
+      app_identifier: com.vayhaven.guest
+      app_version: '1.0.1'
+      app_build_version: ${{ needs.build_ios.outputs.app_build_version }}
+      simulator: false
+  submit_ios:
+    name: Upload this exact build to App Store Connect
+    needs: [build_ios, find_build]
+    type: submit
+    environment: production
+    env:
+      EXPO_PUBLIC_APP_VARIANT: guest
+      VAY_REVIEW_BUILD_METADATA: ${{ toJSON(needs.find_build.outputs) }}
+      VAY_REVIEW_EXPECTED_BUILD_ID: ${{ needs.build_ios.outputs.build_id }}
+      VAY_REVIEW_EXPECTED_BUILD_NUMBER: ${{ needs.build_ios.outputs.app_build_version }}
+    params:
+      build_id: ${{ needs.find_build.outputs.build_id }}
+      profile: guest-testflight
+    hooks:
+      before_submit:
+        - name: Verify the filtered App Store build and exact app identity
+          run: node scripts/check-review-upload.cjs
