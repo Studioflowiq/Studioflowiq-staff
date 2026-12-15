@@ -23,7 +23,7 @@ The auth screen has its own keyboard-avoidance container, staged email/password 
 - Member JavaScript/Hermes bundle export passed for iOS (818 modules) and Android (826 modules), using `EXPO_PUBLIC_APP_VARIANT=member npm run bundle`.
 - New Maestro YAML and simulator-selector Python syntax parsed.
 - Fresh iOS prebuild passed with the required scene manifest and factory provider; the generated AppDelegate has no legacy direct window/startup block.
-- Actual authenticated access using the review account remains unverified until the simulator workflow runs. No review password or live session was read or stored in source.
+- Actual authenticated access using the review account remains unverified: the real-account stage was explicitly skipped. No review password or live session was read or stored in source.
 
 ## First simulator result: native launch crash
 
@@ -57,7 +57,7 @@ Workflow `01a27a5a-1e2c-7a9d-bbae-e7b9470ccd96` reused `aca950de-4e38-4336-926b-
 
 The failure artifact provides concrete geometry. With the keyboard open, the ScrollView viewport is `y=75–413`; **Continue** is below it at `[41,413][425,461]`. Maestro nevertheless targeted that clipped accessibility node and injected a tap at `(233,437)`. The keyboard's **t** key occupies `[188,425][234,481]`, so the tap entered `t` into the email. The failure hierarchy and screenshot show `second.probe@example.invalidt`. No password input command ran, and the crash check found no application crash. The form correctly reduced its scrollable viewport for the keyboard; the test attempted to tap content outside that viewport.
 
-The harness now performs a normal upward swipe within the visible form before both **Continue** taps and the lower invitation controls. The gesture stays between 50% and 25% of screen height, above the keyboard and below the fixed header on this reviewed simulator. It waits for the scroll to settle, rechecks the exact email, and keeps the password/reset and invalid-invitation assertions. Screenshots immediately before Continue and invitation submission preserve evidence that those controls are exposed. The future authenticated flow uses the same scrolling for its Continue and Sign in buttons, with all authenticated destination/session/sign-out assertions retained. This follows Maestro's documented [custom scrolling for partial-screen containers](https://docs.maestro.dev/examples/recipes/custom-scrolling-for-screen-fragments). No app code, native configuration, or dependency changed, so the same simulator binary remains appropriate. The revised controls flow still needs to pass; these findings do not certify real-account access.
+The next harness revision used a normal upward swipe within the visible form before both **Continue** taps and the lower invitation controls. The gesture stays between 50% and 25% of screen height, above the keyboard and below the fixed header on this reviewed simulator. It waits for the scroll to settle, rechecks the exact email, and keeps the password/reset and invalid-invitation assertions. Screenshots immediately before Continue and invitation submission preserve evidence that those controls are exposed. The future authenticated flow uses the same scrolling for its Continue and Sign in buttons, with all authenticated destination/session/sign-out assertions retained. This follows Maestro's documented [custom scrolling for partial-screen containers](https://docs.maestro.dev/examples/recipes/custom-scrolling-for-screen-fragments). No app code, native configuration, or dependency changed, so the same simulator binary remains appropriate. The subsequent results are recorded below; these findings do not certify real-account access.
 
 The inspected artifact is under `.qa/controls-run-7b197ac/tests/2026-12-15_074130/`, including `maestro.log` and the flow's `commands.json`, failure hierarchy, and screenshot. These diagnostic files are excluded from Git.
 
@@ -69,9 +69,17 @@ The invitation attempt shows why the previous fixed center swipe was insufficien
 
 The shared test helper now swipes in the left form gutter: x5% is x23 on this simulator, inside the ScrollView's x0–466 bounds and outside the input fields' x42–424 bounds. It retains the same vertical range within the visible form. Before a keyboard-open tap, the helper requires the following lower control to be above the keyboard's `inputView` node; this ensures the complete intended button is exposed. This uses the actual Maestro selector behavior—`above` compares top edges—rather than assuming it checks an element's bottom edge. Up to two additional gutter scrolls are allowed only while that position condition is unmet. No tap is retried and no existing assertion is relaxed. Invitation opening also has an immediate **Close invitation setup** assertion and a pre-tap screenshot.
 
-The artifact is under `.qa/controls-run-06c627c/tests/2026-12-15_075505/`. The app, native configuration, dependencies, simulator binary, and compiled production build 23 are unchanged. The complete controls flow remains pending until the revised run passes; real authentication remains unverified.
+The artifact is under `.qa/controls-run-06c627c/tests/2026-12-15_075505/`. The app, native configuration, dependencies, simulator binary, and compiled production build 23 are unchanged. This run verified the credential controls, but invitation verification was still pending at that point.
 
-Retest `.eas/workflows/retest-members-review.yml` on the candidate branch with `build_id=aca950de-4e38-4336-926b-2983fd9069cb` and `run_authenticated=false`. This reuses the scene-fixed binary and explicitly skips real sign-in. The rest of the credential-controls sequence remains pending until that retest completes.
+## Complete credential and invitation controls: passed
+
+Expo workflow `01a27a74-0bfd-7079-9d32-c9375d522756` ran `.eas/workflows/retest-members-review.yml` from source `69ad84e83cb426b3407153aacdcc1ab7dd5cc56c`, reusing simulator build `aca950de-4e38-4336-926b-2983fd9069cb`. Expo reports **Succeeded**, with **1 test passed**. The job **Verify email, password and invitation controls** succeeded in 4 minutes 22 seconds; the workflow took 5 minutes 4 seconds.
+
+The passing flow verifies exact email entry and correction, both Continue transitions, password typing, Change email retaining the address and clearing the password, the disabled/enabled Sign in state, opening the invitation panel, and rejection of an invalid invitation with the expected message. The required assertions were retained throughout the harness corrections. The final gutter helper also checks that the following lower control clears the keyboard before tapping the intended button.
+
+`run_authenticated=false` intentionally skipped **Verify existing review login and studio access**. No real-account sign-in, authenticated studio content, session restoration, or sign-out success is claimed. The app code, native configuration, and dependencies are identical to the scene-fixed simulator and compiled production candidate. No app rebuild was required for these test-only corrections.
+
+For a further controls-only check, reuse the same binary with `run_authenticated=false`. Enable the authenticated stage only after actual review credentials have been entered securely, as described below.
 
 ## Simulator verification
 
@@ -92,6 +100,6 @@ Two separate manual workflows prepare a device-test candidate. Neither is trigge
 1. `.eas/workflows/build-members-review-production.yml` builds the current candidate with `member-testflight`, the Member app variant, and remote auto-increment. The Member production profile uses the same Xcode 27.1 image as the simulator build.
 2. `.eas/workflows/upload-members-review-production.yml` takes the selected store `build_id` and uploads it using `submit.member-testflight`: Apple app `6822994842`, bundle `com.studioflowiq.members`, team `UCLH3R22ZQ`.
 
-These workflows have been prepared but not triggered by the source work. A TestFlight candidate enables actual device/account testing; uploading it does not mean sign-in has passed and does not select a replacement build for App Review. Authenticated access remains blocked until actual credentials can be used securely.
+Production candidate **build 23** compiled successfully as EAS build `93a0028d-153a-4da8-b00e-03d10ceacbcf`. Its application source matches the simulator that passed the complete controls flow; the later source changes are limited to test harness files and this report. A TestFlight candidate enables actual device/account testing. Uploading it does not mean real sign-in has passed and does not select a replacement build for App Review. Authenticated access remains unverified until actual credentials can be used securely.
 
 Replace the inaccessible build in the submission only after the replacement passes verification. Keep the review-account credentials in App Store Connect and describe the exact path: Member email → Continue → Password → Sign in. Do not claim that the existing build 22 has been changed by a source or website update; the native UI requires a replacement binary.
