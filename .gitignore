@@ -6,3 +6,4 @@ credentials.json
 *.p12
 *.p8
 *.mobileprovision
+*.tsbuildinfo

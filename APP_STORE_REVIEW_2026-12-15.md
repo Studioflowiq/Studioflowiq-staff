@@ -11,10 +11,15 @@ set.
 
 ## Source fixes prepared
 
-This native review branch is based on `release/volleza-push-testflight`, commit
-`00c317d62f725247a89f9dee8fe96b1d1a509836`. This is the latest identified Volleza
-release source, but the available repository evidence does not establish that
-Apple's reviewed build 1.0.0 (7) was built from that commit.
+EAS identifies reviewed build 1.0.0 (7), build ID
+`6ee31d00-cc6b-4437-bc2c-d89d9181d4c3`, with source commit
+`fe7e306d30dceb3deefc72393f8d15f2abd6d5d4` and its `mobile/` directory. That
+complete mobile tree matches the current Volleza Site mobile source byte-for-byte.
+The candidate imports this reviewed implementation, preserving the Team/workforce
+tab, workforce push handling, and Diadem role-aware native header. The earlier
+standalone release baseline lacked these features and must not be built as the
+final candidate. File hashes are recorded in
+`docs/build-7-source-provenance.json`.
 
 The WebView now identifies itself with `VollezaNative/1.0`, sets native mode
 before page content loads, hides software purchase promotions, and rejects
@@ -36,7 +41,7 @@ or evidence of device testing, TestFlight upload, or App Store approval.
 
 ## Validation completed
 
-- Native navigation tests: 3 passed.
+- Native navigation and preserved workforce/role behavior tests: 5 passed.
 - Native TypeScript check: passed.
 - Native iOS JavaScript/Hermes bundle export: passed (664 modules).
 - Website billing and native-policy tests: 11 passed, including preventing a

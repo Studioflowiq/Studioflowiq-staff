@@ -1,0 +1,56 @@
+{
+  "app": "Volleza",
+  "appStoreConnectId": "6829929946",
+  "version": "1.0.0",
+  "buildNumber": "7",
+  "easBuildId": "6ee31d00-cc6b-4437-bc2c-d89d9181d4c3",
+  "sourceCommit": "fe7e306d30dceb3deefc72393f8d15f2abd6d5d4",
+  "sourceRoot": "mobile",
+  "verification": "EAS build details identify this commit. All reviewed mobile files match the current Site mobile tree byte-for-byte. This candidate imports that mobile implementation and applies the documented purchase policy, release tests, and screenshot workflows.",
+  "files": [
+    {
+      "path": "mobile/.gitignore",
+      "sha256": "d85f32e1cac764520846e97308b174357564d7df9e4d5ea9a4f7d4a5d5b452e7"
+    },
+    {
+      "path": "mobile/App.tsx",
+      "sha256": "ce341c42c5ae29d0962bb0e5f80254f801ebdf47aefd7766a8e1a198ac34b2d6"
+    },
+    {
+      "path": "mobile/app.json",
+      "sha256": "8573b6aea8d17063d0adc0826793fa5f495fd4275c07bfd50530f5cee8d0c85b"
+    },
+    {
+      "path": "mobile/assets/icon.png",
+      "sha256": "0fc84f6e86165616c15f6c53e4f6655f380cc3dc9bd2c193ab2dfd5f4ed0b1fe"
+    },
+    {
+      "path": "mobile/club-push.ts",
+      "sha256": "f99139a88a542cf20f70de9d0075098ed7e7bad379891e25c21d960d6d71d81e"
+    },
+    {
+      "path": "mobile/eas.json",
+      "sha256": "ae2c64153b80d4bc433d36c56cf8aa8f6cb6e7893d95c613867b06979401ad8d"
+    },
+    {
+      "path": "mobile/index.ts",
+      "sha256": "d542e11db8fce8320808a35a1b725ebf1a63a449ee2f1356405b61434ba48a5e"
+    },
+    {
+      "path": "mobile/navigation.ts",
+      "sha256": "5c22b5f1a1c647546088ae357fdf42693cd005e0a86cc6cc198eb24671369f65"
+    },
+    {
+      "path": "mobile/package-lock.json",
+      "sha256": "5d97c76ec20b25f4d4b6bd22b44e792af37c4788cf8d439c5959b5228e2ff690"
+    },
+    {
+      "path": "mobile/package.json",
+      "sha256": "e7df048c231ce6fe8773131761b03697e7b1a5491afe2c1fbce5d6743110604f"
+    },
+    {
+      "path": "mobile/tsconfig.json",
+      "sha256": "80256f6774a6971613f486cfa0a2c19cb7d1be6b6691d141f63520d1ec003eef"
+    }
+  ]
+}
