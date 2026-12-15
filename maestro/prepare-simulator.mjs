@@ -21,8 +21,10 @@ console.log('Available simulator names:', Object.values(inventory.devices).flat(
 // Report only names and presence; never print credential values or lengths.
 const required = ['MAESTRO_REVIEW_EMAIL', 'MAESTRO_REVIEW_PASSWORD'];
 const missing = required.filter(name => !process.env[name]?.trim());
-for (const name of required) console.log(`${name}: ${missing.includes(name) ? 'MISSING' : 'configured'}`);
-if (missing.length) throw new Error(`Add ${missing.join(' and ')} to this Expo project's production environment using the existing dedicated member review account. No app rebuild is required.`);
+const placeholder = /^(?:<redacted>|\[redacted\]|redacted|\*{3,}|[•●]{3,})$/i;
+const masked = required.filter(name => placeholder.test(process.env[name]?.trim() || ''));
+for (const name of required) console.log(`${name}: ${missing.includes(name) ? 'MISSING' : masked.includes(name) ? 'PLACEHOLDER' : 'configured'}`);
+if (missing.length || masked.length) throw new Error(`Enter the existing App Review account's actual ${[...missing, ...masked].join(' and ')} securely in this Expo project's production environment. Masked display text is not a credential. No app rebuild is required for an environment correction.`);
 
 const type = inventory.deviceTypes.find(d => d.name === deviceName);
 if (!type) throw new Error(`The installed Xcode does not support hardware type ${deviceName}. Choose a supported type from the inventory; do not resize another device's captures.`);

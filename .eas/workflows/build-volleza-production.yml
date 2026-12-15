@@ -1,0 +1,11 @@
+name: Build Volleza for App Store Connect
+on:
+  workflow_dispatch: {}
+jobs:
+  production:
+    name: Build the incremented production iOS candidate
+    type: build
+    environment: production
+    params:
+      platform: ios
+      profile: production

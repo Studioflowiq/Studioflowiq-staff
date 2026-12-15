@@ -67,7 +67,10 @@ this lifecycle configuration. A new native build is required to validate it.
    responses, along with a normal physical-service payment flow in test mode.
 2. Confirm the final native source and build an incremented production iOS
    version. The existing EAS production profile uses remote build numbers and
-   `autoIncrement`. Upload the reviewed release candidate to TestFlight.
+   `autoIncrement`. The manual `build-volleza-production.yml` workflow builds
+   this candidate; the separate `upload-volleza-testflight.yml` workflow uploads
+   an explicitly selected verified production build using the existing Apple
+   app ID and submit profile. Neither selects a release or submits App Review.
 3. On that candidate, verify club/member access, a physical booking or invoice
    flow, the scan feature, and software status/cancellation. Confirm that no
    software purchase or upgrade path remains accessible in the app.
@@ -76,6 +79,9 @@ this lifecycle configuration. A new native build is required to validate it.
    Use legitimate demonstration records. Do not reuse login-only images or
    simulate native screens using marketing graphics. Replace the screenshot
    sets called out in review, including all affected localizations/device sets.
+   The capture harness follows the existing review account's assigned portal,
+   including member, club operations, or available front-desk tools. Actual
+   review secrets must be entered securely; redacted placeholders are rejected.
 5. Add a review explanation that accurately describes the software customer
    model, physical transactions, and the tested build. Provide working review
    access. Resubmit only after the deployed behavior and assets match the claims.

@@ -1,0 +1,24 @@
+appId: com.volleza.app
+name: Open an existing workspace section without changing records
+---
+- scrollUntilVisible:
+    element:
+      text: "Open menu|Expand sidebar|Collapse sidebar"
+    direction: UP
+    timeout: 20000
+- runFlow:
+    when:
+      visible: "Open menu"
+    commands:
+      - tapOn: "Open menu"
+- runFlow:
+    when:
+      visible: "Expand sidebar"
+    commands:
+      - tapOn: "Expand sidebar"
+- tapOn: "Find a workspace section"
+- inputText: ${SECTION_SEARCH}
+- hideKeyboard
+- tapOn:
+    text: ${SECTION_LABEL}
+    index: 0

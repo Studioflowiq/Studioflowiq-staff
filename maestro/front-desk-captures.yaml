@@ -1,0 +1,36 @@
+appId: com.volleza.app
+name: Actual assigned front desk tools
+---
+- evalScript: ${output.captureRole = 'front-desk'}
+- extendedWaitUntil:
+    notVisible: "Loading your club’s front desk…"
+    timeout: 60000
+- assertNotVisible: "We couldn’t load your club information"
+- takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-01-front-desk-today
+# Tool visibility follows this account's existing permissions. Never switch
+# roles, create data, or perform a check-in just to populate a screenshot.
+- runFlow:
+    when:
+      visible: "Reservations"
+    commands:
+      - tapOn:
+          text: Reservations
+          index: 0
+      - takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-02-front-desk-reservations
+- runFlow:
+    when:
+      visible: "Members"
+    commands:
+      - tapOn:
+          text: Members
+          index: 0
+      - takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-03-front-desk-members
+- runFlow:
+    when:
+      visible: "Check-in"
+    commands:
+      - tapOn:
+          text: Check-in
+          index: 0
+      - assertVisible: "Check in a member"
+      - takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-04-front-desk-check-in

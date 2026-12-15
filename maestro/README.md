@@ -1,25 +1,31 @@
 # Authentic App Store screenshots
 
 These flows run the actual `com.volleza.app` iOS simulator application and sign
-in through its existing website login form. They browse member home, court
-availability, the calendar, and activities. They do not confirm a reservation,
-register for an activity, initiate payment, or upload anything to App Store
-Connect. The new workflows are manual and have no submit job.
+in through its existing website login form. They detect the portal actually
+assigned to the existing App Review account. Member access captures home,
+court availability, calendar, and activities; owner/manager/admin workspace
+access captures the dashboard, court schedule, operations desk, and events;
+front-desk access captures only tools already visible to that account.
+These screenshot flows do not confirm a reservation, register for an activity,
+initiate payment, or upload anything to App Store Connect. Screenshot workflows
+are manual and contain no submit job.
 
 ## Configure review access
 
 In the Volleza Expo project's **production** environment, add
-`MAESTRO_REVIEW_EMAIL` and `MAESTRO_REVIEW_PASSWORD` as secret variables. Use an
-existing, dedicated **member** demonstration/review account with representative
-fictional records and working credentials. An owner or administrator account
-redirects to another portal and will fail the member-flow assertions. If the
-account requires MFA, use a suitable dedicated review account; the flow does not
-disable or bypass MFA.
+`MAESTRO_REVIEW_EMAIL` and `MAESTRO_REVIEW_PASSWORD` as secret variables. Enter
+the existing App Review demonstration account's actual values securely; do not
+copy a masked display placeholder. The flow follows the assigned portal and
+does not infer its role from the email address. It neither creates accounts nor
+switches roles nor fabricates demonstration records. If that existing account
+requires MFA, verification needs the existing account's normal approved access;
+the flow does not disable or bypass MFA.
 
 These exact names are required. Maestro automatically imports shell variables
 with the `MAESTRO_` prefix; no extra command-line credential arguments are needed.
 The preparation hook reports only whether each variable is configured and fails
-before boot/sign-in if either is missing. It never prints their values.
+before boot/sign-in if either is missing or contains a redacted/masked placeholder.
+It never prints their values.
 
 Credentials are consumed at runtime and are not in Git. Screen recording is
 disabled and screenshots are taken only after sign-in. Treat Maestro logs and
@@ -66,9 +72,10 @@ be used for the 13-inch App Store set; keep its native pixel size and remove or
 replace stale device-specific screenshot overrides in App Store Connect.
 
 Each successful job adds a **Volleza-iPhone-review-screenshots** or
-**Volleza-iPad-review-screenshots** artifact with four original PNG captures,
+**Volleza-iPad-review-screenshots** artifact with four original PNG captures
+(or at least two available front-desk tools),
 the device/runtime inventory, and a manifest of build ID, harness commit,
-hardware type, pixel dimensions, and SHA-256 hashes. The collector reads PNG
+hardware type, actual captured portal, pixel dimensions, and SHA-256 hashes. The collector reads PNG
 dimensions and copies the original bytes without cropping or resizing. It
 rejects captures outside the required size. The broader **Maestro Test Results**
 artifact remains available for diagnosing failed flows and should stay private.
@@ -83,6 +90,19 @@ The flow uses labels present in the current website source, not hard-coded tap
 coordinates. It has been parsed locally, but authenticated selectors and the
 iPad creation step still require execution on the EAS runner. A workflow pass
 does not replace visual inspection of the actual captured screens.
+
+## Separate production build and upload
+
+After native launch and authenticated workflows have passed, manually run
+`.eas/workflows/build-volleza-production.yml`. It uses the existing `production`
+profile, whose remote iOS build number increments automatically.
+
+After that production candidate is reviewed, manually run
+`.eas/workflows/upload-volleza-testflight.yml` with its exact production build ID.
+The existing submit profile targets App Store Connect app `6829929946`, Apple
+team `UCLH3R22ZQ`, and bundle `com.volleza.app`. This uploads to App Store Connect;
+it does not select a release, submit for App Review, or enable automatic release.
+Neither production workflow is triggered by a push or by the screenshot job.
 
 ## References
 

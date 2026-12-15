@@ -1,0 +1,62 @@
+appId: com.volleza.app
+name: Actual assigned club operations workspace
+---
+- evalScript: ${output.captureRole = 'workspace'}
+- runFlow:
+    when:
+      visible: "Club portal"
+    commands:
+      - tapOn: "Club portal"
+- scrollUntilVisible:
+    element:
+      text: "Workspace connected"
+    direction: DOWN
+    timeout: 60000
+- runFlow:
+    file: workspace-section.yaml
+    env:
+      SECTION_SEARCH: Overview
+      SECTION_LABEL: Dashboard|Club operations
+- scrollUntilVisible:
+    element:
+      text: "Your club at a glance.|Ready for a great day on court."
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-01-club-dashboard
+- runFlow:
+    file: workspace-section.yaml
+    env:
+      SECTION_SEARCH: Court schedule
+      SECTION_LABEL: Court schedule
+- scrollUntilVisible:
+    element:
+      text: "Every court. Every session. One shared schedule."
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-02-court-schedule
+- runFlow:
+    file: workspace-section.yaml
+    env:
+      SECTION_SEARCH: Operations desk
+      SECTION_LABEL: Operations desk
+- scrollUntilVisible:
+    element:
+      text: "A connected view of every session, arrival and next step."
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-03-operations-desk
+- runFlow:
+    file: workspace-section.yaml
+    env:
+      SECTION_SEARCH: Play & events
+      SECTION_LABEL: Events & activities
+- scrollUntilVisible:
+    element:
+      text: "Session cards"
+    direction: DOWN
+    timeout: 30000
+    centerElement: true
+- takeScreenshot: ${MAESTRO_SCREENSHOT_PREFIX}-04-club-events

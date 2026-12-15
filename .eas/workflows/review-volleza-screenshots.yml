@@ -22,7 +22,7 @@ jobs:
       platform: ios
       profile: screenshots
   iphone_screenshots:
-    name: Capture actual iPhone member workflows
+    name: Capture actual iPhone assigned workflows
     needs: [simulator]
     type: maestro
     environment: production
@@ -61,7 +61,7 @@ jobs:
       record_screen: false
       retries: 0
   ipad_screenshots:
-    name: Capture actual iPad member workflows
+    name: Capture actual iPad assigned workflows
     needs: [simulator]
     type: maestro
     environment: production
