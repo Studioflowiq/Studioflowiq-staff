@@ -1,0 +1,13 @@
+name: Manually build Members TestFlight review candidate
+on:
+  workflow_dispatch: {}
+jobs:
+  build_ios:
+    name: Build Members candidate for device testing
+    type: build
+    env:
+      EXPO_PUBLIC_APP_VARIANT: member
+    params:
+      platform: ios
+      profile: member-testflight
+      message: Members login and iOS scene lifecycle review candidate

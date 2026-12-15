@@ -1,0 +1,57 @@
+name: Verify Members review-account access
+on:
+  workflow_dispatch:
+    inputs:
+      run_authenticated:
+        type: boolean
+        required: false
+        default: false
+        description: Run real review-account sign-in after securely configuring credentials
+jobs:
+  build_simulator:
+    name: Build current Members candidate for simulator
+    type: build
+    env:
+      EXPO_PUBLIC_APP_VARIANT: member
+    params:
+      platform: ios
+      profile: member-review-simulator
+  verify_credentials:
+    name: Verify email, password and invitation controls
+    needs: [build_simulator]
+    type: maestro
+    environment: preview
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    env:
+      EXPO_PUBLIC_APP_VARIANT: member
+    params:
+      build_id: ${{ needs.build_simulator.outputs.build_id }}
+      device_identifier: Members Review iPhone
+      flow_path: .maestro/members-credentials.yaml
+      record_screen: true
+    hooks:
+      after_checkout:
+        - name: Select an available iPhone
+          run: python3 scripts/select-review-iphone.py
+  verify_signin:
+    if: ${{ inputs.run_authenticated }}
+    name: Verify existing review login and studio access
+    needs: [build_simulator, verify_credentials]
+    type: maestro
+    environment: preview
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    env:
+      EXPO_PUBLIC_APP_VARIANT: member
+    params:
+      build_id: ${{ needs.build_simulator.outputs.build_id }}
+      device_identifier: Members Review iPhone
+      flow_path: .maestro/members-review-signin.yaml
+    hooks:
+      after_checkout:
+        - name: Select an available iPhone
+          run: python3 scripts/select-review-iphone.py
+      before_maestro_tests:
+        - name: Require existing review-account variables
+          run: python3 scripts/require-review-credentials.py
