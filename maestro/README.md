@@ -16,6 +16,11 @@ redirects to another portal and will fail the member-flow assertions. If the
 account requires MFA, use a suitable dedicated review account; the flow does not
 disable or bypass MFA.
 
+These exact names are required. Maestro automatically imports shell variables
+with the `MAESTRO_` prefix; no extra command-line credential arguments are needed.
+The preparation hook reports only whether each variable is configured and fails
+before boot/sign-in if either is missing. It never prints their values.
+
 Credentials are consumed at runtime and are not in Git. Screen recording is
 disabled and screenshots are taken only after sign-in. Treat Maestro logs and
 debug artifacts as private because they may contain sign-in input metadata.
@@ -26,32 +31,63 @@ does. The website deployment is a separate required step.
 
 ## Run and collect
 
-Run `.eas/workflows/review-volleza-screenshots.yml` on this branch. It builds the
-`screenshots` profile once and then runs the same flow on two devices. Device
-names are inputs so they can be matched to the simulator names listed in the
-job logs. Defaults are iPhone 16 Pro and iPad Pro (12.9-inch) (6th generation),
-which target the 1206×2622 and 2048×2732 portrait screenshot sizes.
+For the current review, run `.eas/workflows/review-volleza-screenshots.yml` to
+compile the UIKit scene-support setting and test the resulting application on
+iOS 27.1. Both the build profile and Maestro jobs pin
+`macos-tahoe-26.6-xcode-27.1`. This native lifecycle setting requires a rebuild.
+
+The earlier simulator build `d0abb1e4-29e8-43e1-b8ea-e317cda5999a` came from
+commit `e97a9b8cef8ad7f5b0de369a5a4c2e8719abeeca`, before the scene-support
+setting. Keep it as diagnostic evidence; it is not the new lifecycle candidate.
+
+The December 15 initial run confirmed iPhone 16 Pro on iOS 18.3 at native
+1206×2622 pixels. It stopped at the missing `MAESTRO_REVIEW_EMAIL` assertion,
+before app launch. Its iPad job found no pre-created simulator with the requested
+name. Neither failure establishes an application defect.
+
+The `after_checkout` hook inventories installed hardware types, runtimes, and
+devices, then creates a uniquely named simulator using the exact requested
+hardware type and a compatible installed runtime. The subsequent EAS boot step
+uses that stable name. Defaults remain iPhone 16 Pro and iPad Pro (12.9-inch)
+(6th generation), targeting 1206×2622 and 2048×2732 portrait pixels. A missing
+hardware type or compatible runtime produces an explicit error and inventory;
+there is no silent substitution of another device class.
+
+The runtime input defaults to iOS 27.1. It does not silently fall back to an
+older operating system. Change it only to an installed iOS 27 runtime shown by
+the inventory. A successful boot alone does not prove application launch; the
+flow must launch and sign into the real app before capturing any store image.
 
 If a device name is unavailable or a UI selector needs adjustment, keep the
-completed simulator build ID and run
+new completed simulator build ID and run
 `.eas/workflows/recapture-volleza-screenshots.yml` with that `build_id` and the
 correct device names. This avoids another build. An available 13-inch iPad may
 be used for the 13-inch App Store set; keep its native pixel size and remove or
 replace stale device-specific screenshot overrides in App Store Connect.
 
-Each Maestro job's **Maestro Test Results** artifact contains four PNG captures
-named `Volleza-iPhone-*` or `Volleza-iPad-*`. Check every image for loaded data,
+Each successful job adds a **Volleza-iPhone-review-screenshots** or
+**Volleza-iPad-review-screenshots** artifact with four original PNG captures,
+the device/runtime inventory, and a manifest of build ID, harness commit,
+hardware type, pixel dimensions, and SHA-256 hashes. The collector reads PNG
+dimensions and copies the original bytes without cropping or resizing. It
+rejects captures outside the required size. The broader **Maestro Test Results**
+artifact remains available for diagnosing failed flows and should stay private.
+
+Check every image for loaded data,
 correct layout, the native app shell, and absence of personal customer data or
 errors. A successful flow alone is not evidence that an image is suitable for
 the store. Do not upload empty/error screens. Do not resize a capture from a
 different device to pretend it came from the requested device class.
 
 The flow uses labels present in the current website source, not hard-coded tap
-coordinates. It has been parsed locally but still requires execution on the
-chosen EAS simulator image to verify its accessibility selectors and output.
+coordinates. It has been parsed locally, but authenticated selectors and the
+iPad creation step still require execution on the EAS runner. A workflow pass
+does not replace visual inspection of the actual captured screens.
 
 ## References
 
 - [EAS Maestro jobs and artifacts](https://docs.expo.dev/eas/workflows/pre-packaged-jobs/)
 - [EAS workflow environment variables](https://docs.expo.dev/eas/workflows/environment/)
 - [App Store screenshot specifications](https://developer.apple.com/help/app-store-connect/reference/app-information/screenshot-specifications/)
+- [Expo SDK 57 UIKit scene support](https://docs.expo.dev/versions/v57.0.0/sdk/build-properties/#pluginconfigtypeios)
+- [Expo maintainers' Xcode 27 migration instructions](https://github.com/expo/expo/issues/46664)
