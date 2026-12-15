@@ -1,0 +1,48 @@
+appId: com.studioflowiq.members
+name: Review member signs in and reaches their studio
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible:
+      id: field-member-email
+    timeout: 30000
+- tapOn:
+    id: field-member-email
+- eraseText
+- inputText: ${MAESTRO_REVIEW_EMAIL}
+- tapOn: Continue
+- tapOn:
+    id: field-password
+- inputText: ${MAESTRO_REVIEW_PASSWORD}
+- tapOn: Sign in
+- extendedWaitUntil:
+    visible: YOUR MEMBERSHIP
+    timeout: 45000
+- assertVisible: Explore classes
+- takeScreenshot: members-authenticated-home
+- tapOn: Classes
+- assertVisible: Find your next class.
+- tapOn: Bookings
+- assertVisible: Your reservations
+- tapOn: Account
+- assertVisible: Your account
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: YOUR MEMBERSHIP
+    timeout: 30000
+- tapOn: Account
+- scrollUntilVisible:
+    element:
+      text: Sign out
+    direction: DOWN
+- tapOn: Sign out
+- assertVisible: Sign out\?
+- tapOn: Sign out
+- extendedWaitUntil:
+    visible:
+      id: field-member-email
+    timeout: 30000
+- takeScreenshot: members-signed-out

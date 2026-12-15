@@ -1,0 +1,54 @@
+name: Verify Members review-account access
+on:
+  workflow_dispatch: {}
+jobs:
+  build_simulator:
+    name: Build current Members candidate for simulator
+    type: build
+    env:
+      EXPO_PUBLIC_APP_VARIANT: member
+    params:
+      platform: ios
+      profile: member-review-simulator
+  verify_credentials:
+    name: Verify email, password and invitation controls
+    needs: [build_simulator]
+    type: maestro
+    environment: preview
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    env:
+      EXPO_PUBLIC_APP_VARIANT: member
+    params:
+      build_id: ${{ needs.build_simulator.outputs.build_id }}
+      device_identifier: Members Review iPhone
+      flow_path: .maestro/members-credentials.yaml
+      record_screen: true
+    hooks:
+      after_checkout:
+        - name: Select an available iPhone
+          run: python3 scripts/select-review-iphone.py
+  verify_signin:
+    name: Verify existing review login and studio access
+    needs: [build_simulator, verify_credentials]
+    type: maestro
+    environment: preview
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    env:
+      EXPO_PUBLIC_APP_VARIANT: member
+    params:
+      build_id: ${{ needs.build_simulator.outputs.build_id }}
+      device_identifier: Members Review iPhone
+      flow_path: .maestro/members-review-signin.yaml
+    hooks:
+      after_checkout:
+        - name: Select an available iPhone
+          run: python3 scripts/select-review-iphone.py
+      before_maestro_tests:
+        - name: Require existing review-account variables
+          run: |
+            if [ -z "${MAESTRO_REVIEW_EMAIL:-}" ] || [ -z "${MAESTRO_REVIEW_PASSWORD:-}" ]; then
+              echo "Set MAESTRO_REVIEW_EMAIL and MAESTRO_REVIEW_PASSWORD in the preview environment to run authenticated verification."
+              exit 1
+            fi
