@@ -1,0 +1,57 @@
+appId: com.av8fly.app
+name: iPad account controls remain responsive
+---
+- runFlow: subflows/open-account.yaml
+# Repeat the native drawer/help transitions that precede the rejected screen.
+- repeat:
+    times: 3
+    commands:
+      - tapOn: "All features"
+      - scrollUntilVisible:
+          element:
+            text: ".*Account & sign in.*"
+          direction: DOWN
+      - tapOn: ".*Account & sign in.*"
+      - extendedWaitUntil:
+          visible: "Welcome back."
+          timeout: 15000
+      - tapOn: "Feature guide"
+      - tapOn: "Continue"
+      - tapOn: "you@example.com"
+      - inputText: "ipad-touch-check@example.invalid"
+      - assertVisible: "ipad-touch-check@example.invalid"
+      - eraseText
+      - hideKeyboard
+- tapOn: "Your password"
+- inputText: "TouchCheckOnly2026"
+- hideKeyboard
+- tapOn: "Show password"
+- assertVisible: "TouchCheckOnly2026"
+- tapOn: "Hide password"
+- tapOn: "Create account"
+- assertVisible: "Create your free account."
+- tapOn: "Your name"
+- inputText: "iPad touch check"
+- assertVisible: "iPad touch check"
+- hideKeyboard
+- takeScreenshot: ipad-registration-responsive
+- tapOn:
+    text: "Sign in"
+    index: 0
+- tapOn: 'Forgot password\?'
+- assertVisible: "Reset your password."
+- assertVisible: "Send reset email"
+# Check form interaction only: do not create an account or send reset mail.
+- tapOn:
+    text: "Sign in"
+    index: 0
+- assertVisible: "Welcome back."
+- pressKey: Home
+- launchApp:
+    clearState: false
+- assertVisible: "Welcome back."
+- tapOn: "you@example.com"
+- inputText: "foreground-check@example.invalid"
+- assertVisible: "foreground-check@example.invalid"
+- hideKeyboard
+- takeScreenshot: ipad-account-after-foreground
