@@ -15,19 +15,13 @@
       }
     },
     "production": {
-      "autoIncrement": true,
-      "ios": {
-        "resourceClass": "m-medium"
-      }
+      "autoIncrement": true
     },
     "staff-testflight": {
       "extends": "production",
       "distribution": "store",
       "env": {
         "EXPO_PUBLIC_APP_VARIANT": "staff"
-      },
-      "ios": {
-        "resourceClass": "m-medium"
       }
     },
     "member-testflight": {
@@ -35,42 +29,7 @@
       "distribution": "store",
       "env": {
         "EXPO_PUBLIC_APP_VARIANT": "member"
-      },
-      "ios": {
-        "resourceClass": "m-medium"
       }
-    },
-    "staff-sandbox-testflight": {
-      "extends": "staff-testflight",
-      "env": {
-        "EXPO_PUBLIC_APP_VARIANT": "staff",
-        "EXPO_PUBLIC_API_ORIGIN": "https://studioflowiq-sandbox.fiitlyfe2021.chatgpt.site"
-      }
-    },
-    "member-sandbox-testflight": {
-      "extends": "member-testflight",
-      "env": {
-        "EXPO_PUBLIC_APP_VARIANT": "member",
-        "EXPO_PUBLIC_API_ORIGIN": "https://studioflowiq-sandbox.fiitlyfe2021.chatgpt.site"
-      }
-    },
-    "member-ios-simulator": {
-      "extends": "member-testflight",
-      "distribution": "internal",
-      "autoIncrement": false,
-      "ios": {
-        "simulator": true
-      }
-    },
-    "staff-review-simulator": {
-      "extends": "staff-testflight",
-      "distribution": "internal",
-      "autoIncrement": false,
-      "ios": {
-        "simulator": true,
-        "resourceClass": "m-medium"
-      },
-      "environment": "production"
     }
   },
   "submit": {
@@ -83,20 +42,6 @@
       }
     },
     "member-testflight": {
-      "ios": {
-        "appleTeamId": "UCLH3R22ZQ",
-        "bundleIdentifier": "com.studioflowiq.members",
-        "ascAppId": "6822994842"
-      }
-    },
-    "staff-sandbox-testflight": {
-      "ios": {
-        "ascAppId": "6822838578",
-        "appleTeamId": "UCLH3R22ZQ",
-        "bundleIdentifier": "com.studioflowiq.staff"
-      }
-    },
-    "member-sandbox-testflight": {
       "ios": {
         "appleTeamId": "UCLH3R22ZQ",
         "bundleIdentifier": "com.studioflowiq.members",

@@ -1,0 +1,15 @@
+{
+  "name": "StudioFlowIQ",
+  "supportEmail": "hello@studioflowiq.com",
+  "website": "https://studioflowiq.com",
+  "iosBundleIdentifier": "com.studioflowiq.app",
+  "androidPackage": "com.studioflowiq.app",
+  "appleSubtitle": "Your studio, in flow",
+  "googleShortDescription": "Your studio, in flow. Classes, memberships and personal reminders.",
+  "descriptionDraft": "Bring your studio together with StudioFlowIQ. Members can open their studio portal to book classes, manage reservations and view their membership. Studio owners, managers, instructors and front desk staff can access their assigned workspace. Set personal reminders on your phone and contact the StudioFlowIQ team from one place. Studio access is by private invitation. An internet connection is required for studio records and bookings. Personal reminders are set by you and are separate from class reservations.",
+  "privacyPolicyUrl": null,
+  "accountDeletionUrl": null,
+  "legalEntity": null,
+  "reviewerAccount": null,
+  "status": "development — not submitted"
+}
