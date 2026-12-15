@@ -9,6 +9,11 @@
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_APP_VARIANT": "management"
+      },
+      "environment": "production",
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.1",
+        "resourceClass": "medium"
       }
     },
     "management-preview": {
@@ -25,6 +30,11 @@
       "autoIncrement": true,
       "env": {
         "EXPO_PUBLIC_APP_VARIANT": "guest"
+      },
+      "environment": "production",
+      "ios": {
+        "image": "macos-tahoe-26.6-xcode-27.1",
+        "resourceClass": "medium"
       }
     },
     "guest-preview": {

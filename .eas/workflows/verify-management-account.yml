@@ -32,8 +32,4 @@ jobs:
           run: python3 scripts/select-review-iphone.py
       before_maestro_tests:
         - name: Require a dedicated review account
-          run: |
-            if [ -z "${MAESTRO_REVIEW_EMAIL:-}" ] || [ -z "${MAESTRO_REVIEW_PASSWORD:-}" ]; then
-              echo "Set dedicated MAESTRO_REVIEW_EMAIL and MAESTRO_REVIEW_PASSWORD values in this app's preview environment."
-              exit 1
-            fi
+          run: node scripts/check-review-credentials.cjs
