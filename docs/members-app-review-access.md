@@ -41,6 +41,16 @@ Expo Doctor 1.21.9 reports 20/21 checks passing after refreshing its version met
 
 Primary references: [Expo SDK 57 scene-support property](https://docs.expo.dev/versions/v57.0.0/sdk/build-properties/#pluginconfigtypeios), [Expo scene-life-cycle migration](https://github.com/expo/fyi/blob/main/ios-scene-lifecycle.md#staying-on-sdk-57-with-xcode-27), and [Expo issue 46664 with the supported SDK 57 configuration](https://github.com/expo/expo/issues/46664).
 
+## Second simulator result: launch fixed; email replacement test corrected
+
+Workflow `01a27a2b-755e-7c76-9986-621827593869` built source `3500d7a91973c39c28541eb7c83d497d50ca2393` into simulator binary `aca950de-4e38-4336-926b-2983fd9069cb`. The application launched and reached the native credential controls, confirming that this binary gets past the previous scene-life-cycle startup crash. Real account verification was skipped.
+
+The controls flow failed when replacing the first dummy email. Its failure screenshot shows `second.probe@example.invalid.invalid` in the email field. [Maestro's `eraseText` command](https://docs.maestro.dev/reference/commands-available/erasetext) sends backspaces from the current caret; its default count of 50 is sufficient for this short address, but it does not select text after the caret. A caret before the final `.invalid` suffix explains the observed retained suffix.
+
+The test now uses Maestro's documented iOS whole-field clearing sequence: long-press the email input, choose **Select All**, then send one backspace. It then verifies the replacement against the email field's ID and an anchored, escaped text pattern. No application source changed for this correction.
+
+Retest `.eas/workflows/retest-members-review.yml` on the candidate branch with `build_id=aca950de-4e38-4336-926b-2983fd9069cb` and `run_authenticated=false`. This reuses the scene-fixed binary and explicitly skips real sign-in. The rest of the credential-controls sequence remains pending until that retest completes.
+
 ## Simulator verification
 
 In Expo project `studioflowiq-team/studioflowiq-membersstudioflowiq-members`, run `.eas/workflows/verify-members-review.yml` from the candidate branch.
