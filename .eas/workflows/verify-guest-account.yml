@@ -1,0 +1,39 @@
+name: Verify VayHaven Guest account settings
+on:
+  workflow_dispatch: {}
+jobs:
+  build_simulator:
+    name: Build the guest candidate for iOS simulator
+    type: build
+    environment: preview
+    env:
+      EXPO_PUBLIC_APP_VARIANT: guest
+    params:
+      platform: ios
+      profile: guest-review-simulator
+  verify_confirmation:
+    name: Sign in and inspect deletion confirmation without deleting
+    needs: [build_simulator]
+    type: maestro
+    environment: preview
+    image: macos-tahoe-26.6-xcode-27.1
+    runs_on: macos-medium
+    env:
+      EXPO_PUBLIC_APP_VARIANT: guest
+      MAESTRO_APP_ID: com.vayhaven.guest
+    params:
+      build_id: ${{ needs.build_simulator.outputs.build_id }}
+      device_identifier: "VayHaven Review iPhone"
+      flow_path: .maestro/account-confirmation.yaml
+      record_screen: true
+    hooks:
+      after_checkout:
+        - name: Select an available review iPhone
+          run: python3 scripts/select-review-iphone.py
+      before_maestro_tests:
+        - name: Require a dedicated review account
+          run: |
+            if [ -z "${MAESTRO_REVIEW_EMAIL:-}" ] || [ -z "${MAESTRO_REVIEW_PASSWORD:-}" ]; then
+              echo "Set dedicated MAESTRO_REVIEW_EMAIL and MAESTRO_REVIEW_PASSWORD values in this app's preview environment."
+              exit 1
+            fi

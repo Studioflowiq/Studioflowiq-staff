@@ -1,5 +1,9 @@
 # VayHaven mobile apps
 
+## Review candidate — December 15, 2026
+
+See [current source provenance, account settings changes, simulator verification and required physical-device recording](docs/app-review-20261215.md). This candidate has not been submitted. The release checkpoints below are historical.
+
 ## Current update — October 23, 2026
 
 Native version **1.0.1 (4) is uploaded, processed and assigned to internal TestFlight testing for all three apps**. See [the complete platform/app parity review](../docs/three-app-parity.md) for scope, validation and release limits. All three apps still share the live workspace, including the new Channex Guest Inbox; new native attachment/link handling, save/share, invitation intent, foreground refresh and keyboard/recovery improvements require signed replacement builds. The previous build-3 checkpoint below remains historical.

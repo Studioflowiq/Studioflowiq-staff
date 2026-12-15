@@ -51,6 +51,32 @@
       "android": {
         "buildType": "apk"
       }
+    },
+    "management-review-simulator": {
+      "distribution": "internal",
+      "autoIncrement": false,
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_APP_VARIANT": "management"
+      },
+      "ios": {
+        "simulator": true,
+        "image": "macos-tahoe-26.6-xcode-27.1",
+        "resourceClass": "medium"
+      }
+    },
+    "guest-review-simulator": {
+      "distribution": "internal",
+      "autoIncrement": false,
+      "environment": "preview",
+      "env": {
+        "EXPO_PUBLIC_APP_VARIANT": "guest"
+      },
+      "ios": {
+        "simulator": true,
+        "image": "macos-tahoe-26.6-xcode-27.1",
+        "resourceClass": "medium"
+      }
     }
   },
   "submit": {
