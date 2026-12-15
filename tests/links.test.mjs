@@ -1,6 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {activationURL,navigationKind} from '../lib/links.mjs';
+import {activationURL,navigationKind,allowPaymentFrame,operationalNotificationURL} from '../lib/links.mjs';
+test('push taps retain the notification identity through cold start and sign-in',()=>{
+ for(const variant of ['vendor','guest','management']){
+  const url=new URL(operationalNotificationURL({vayhavenNotifications:true,notificationId:'post-message-123-user-456'},variant));
+  assert.equal(url.origin,'https://vayhaven.com');assert.equal(url.searchParams.get('notification'),'post-message-123-user-456');assert.equal(url.searchParams.get('app'),variant==='management'?'manager':variant);
+ }
+ assert.equal(operationalNotificationURL({url:'https://evil.invalid'},'vendor'),null);
+ assert.equal(operationalNotificationURL({vayhavenNotifications:true},'invalid'),null);
+ for(const id of ['javascript:alert(1)','x&viewAs=admin','x'.repeat(241)])assert.equal(new URL(operationalNotificationURL({vayhavenNotifications:true,notificationId:id},'vendor')).searchParams.get('notification'),null);
+});
 test('accepts real VayHaven invitation and recovery links only',()=>{
  for(const hash of ['invite=abc','reset=abc'])assert.equal(activationURL('https://vayhaven.com/#'+hash),'https://vayhaven.com/#'+hash);
  for(const u of ['http://vayhaven.com/#invite=abc','https://vayhaven.com.attacker.com/#invite=x','https://attacker@vayhaven.com/#invite=x','javascript:alert(1)','https://vayhaven.com/api/auth#invite=x','https://vayhaven.com/#invite=','https://vayhaven.com/?viewAs=x'])assert.equal(activationURL(u),null);
@@ -21,3 +30,5 @@ test('vendor has a separate identity, icon and build profiles',async()=>{
  const original=process.env.EXPO_PUBLIC_APP_VARIANT;
  try{const icons=new Set();for(const v of ['management','guest','vendor']){process.env.EXPO_PUBLIC_APP_VARIANT=v;const c=config({config:{ios:{},android:{}}});assert.equal(c.ios.bundleIdentifier,'com.vayhaven.'+v);icons.add(c.icon);if(v==='vendor'){assert.equal(c.name,'VayHaven Vendor');assert.notEqual(c.extra.eas?.projectId,'a37f4684-12e6-4eb2-857b-d91a04e1a5e6');}}assert.equal(icons.size,3);}finally{if(original===undefined)delete process.env.EXPO_PUBLIC_APP_VARIANT;else process.env.EXPO_PUBLIC_APP_VARIANT=original;}
 });
+
+test('Square card frames load only as subframes on exact HTTPS hosts',()=>{for(const host of ['web.squarecdn.com','sandbox.web.squarecdn.com','pci-connect.squareup.com','pci-connect.squareupsandbox.com']){assert.equal(allowPaymentFrame('https://'+host+'/frame',false),true);assert.equal(allowPaymentFrame('https://'+host+'/frame',true),false);}for(const url of ['https://web.squarecdn.com.attacker.com/frame','http://web.squarecdn.com/frame','https://attacker.com/','https://user@web.squarecdn.com/frame'])assert.equal(allowPaymentFrame(url,false),false);});

@@ -2,11 +2,11 @@
 
 ## Current update — October 23, 2026
 
-Native version **1.0.1 is prepared in source, not yet uploaded to TestFlight**. See [the complete platform/app parity review](../docs/three-app-parity.md) for scope, validation and release limits. All three apps still share the live workspace, including the new Channex Guest Inbox; new native attachment/link handling, save/share, invitation intent, foreground refresh and keyboard/recovery improvements require signed replacement builds. The previous build-3 checkpoint below remains historical.
+Native version **1.0.1 (4) is uploaded, processed and assigned to internal TestFlight testing for all three apps**. See [the complete platform/app parity review](../docs/three-app-parity.md) for scope, validation and release limits. All three apps still share the live workspace, including the new Channex Guest Inbox; new native attachment/link handling, save/share, invitation intent, foreground refresh and keyboard/recovery improvements require signed replacement builds. The previous build-3 checkpoint below remains historical.
 
 Run `npm ci`, `npm run typecheck`, `npm test`, then `npm run bundle:all`. The last command creates separate clean-cache iOS/Android exports and verifies each app's exact icon and identity. Switching variants without clearing Metro's cache was observed to reuse the previous app's bundle; do not rely on a generic successful export alone.
 
-Expo CLI currently reports **Not logged in** in the update environment. No new signing credential, EAS build, Apple upload or TestFlight assignment has been created for 1.0.1. Resume with the existing three profiles and `--clear-cache` after sign-in; preserve the existing app IDs and remote signing credentials. Push notifications remain unconfigured; local reminders are separate from incoming-message alerts.
+Expo device approval resolved the initial sign-in blocker. All three existing profiles produced signed 1.0.1 (4) builds with clean caches and existing signing credentials. Apple upload/processing and internal-group results are recorded in the parity review. No replacement app identity or certificate was created. Push notifications remain unconfigured; local reminders are separate from incoming-message alerts.
 
 Three separate Expo apps share the VayHaven backend at https://vayhaven.com. Each has its own app identity, opaque 1024px icon and native accent color.
 
