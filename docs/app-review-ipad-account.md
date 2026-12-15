@@ -47,16 +47,24 @@ Simulator build `11c7ebf5-446d-4d5c-be2e-1851fe1f2a31` compiled successfully fro
 
 The failed step was a test error: Maestro stops the app by default even with `clearState: false`. The log confirms a process stop before the failed expectation of the account page. The foreground check now sets `stopApp: false`, as documented by Maestro. This correction does not change application code.
 
-Use `.eas/workflows/retest-ipad-account.yml` with the existing simulator build ID above. It verifies the corrected foreground path and then the real review-account sign-in stage that the first run skipped. It reuses the binary and does not repeat the already completed three-cycle interaction sequence. The complete fresh-build workflow also contains the corrected foreground setting. Authenticated access remains pending until that test passes.
+Use `.eas/workflows/retest-ipad-account.yml` with the existing simulator build ID above. It verifies the corrected foreground path and can then run the real review-account sign-in stage. It reuses the binary and does not repeat the already completed three-cycle interaction sequence. The complete fresh-build workflow also contains the corrected foreground setting.
+
+### Retest: controls passed; account verification blocked by placeholders
+
+Run `01a27a17-c28c-7c07-975e-e17b24ea488d` passed the corrected foreground interaction on the same binary. Its sign-in stage then failed before submitting authentication: the screenshot shows literal `<redacted>` in the email input and the browser's “Enter an email address” validation. Both evaluated Maestro inputs contain a redaction placeholder. This is invalid test configuration, not evidence of an incorrect real password or an application authentication failure. The relevant screenshot and commands are under `.qa/run2/` as `step-020-assertCondition-Welcome_back.png` and `commands.json`.
+
+Both simulator workflows now accept `run_authenticated`, default `false`. With the default, credential-independent controls run and the real account stage is explicitly **skipped**. After the actual credentials have been entered securely into Expo, set it to `true`. `scripts/require-review-credentials.py` rejects missing or masked values and invalid email syntax before Maestro starts, without displaying account values. Controls passing or an authenticated stage being skipped does not certify account access.
+
+The Expo Doctor patch notes were inspected without upgrading. Expo 57.0.34 fixes an `expo/fetch` response-settlement issue after a network failure; this sign-in path uses browser fetch inside the WebView. The sharing patch concerns incoming shared files. Build-properties/constants patch entries report no user-facing changes. These notes do not establish a reason to change dependencies for the observed modal or placeholder-input findings.
 
 ## Run the candidate on iPad
 
 Run `.eas/workflows/verify-ipad-account.yml` from this candidate branch in the AV8 Expo project (`studioflowiq-team/av8-flyav8fly`). It builds a new simulator binary from the candidate source, then runs:
 
 1. `.maestro/ipad-account-interaction.yaml`: repeated drawer and guide dismissal; typing into sign-in and registration fields; password visibility; reset-screen navigation; and foreground interaction. This test does not create accounts or send reset messages.
-2. `.maestro/ipad-account-signin.yaml`: real review-account sign-in, native flight workspace access, then authenticated membership access through the shared bridge.
+2. When `run_authenticated=true`, `.maestro/ipad-account-signin.yaml`: real review-account sign-in, native flight workspace access, then authenticated membership access through the shared bridge. Otherwise this job is explicitly skipped.
 
-The second job requires the existing `MAESTRO_REVIEW_EMAIL` and `MAESTRO_REVIEW_PASSWORD` variables in the Expo `preview` environment. Their values are never stored in the repository. Missing credentials fail the authenticated job explicitly while preserving the separate interaction result.
+The second job requires actual `MAESTRO_REVIEW_EMAIL` and `MAESTRO_REVIEW_PASSWORD` values in the Expo `preview` environment, entered through a secure credential workflow. Protected browser display text such as `<redacted>` is not a credential. Values are never stored in the repository. Missing or masked credentials block the authenticated job explicitly while preserving the separate interaction result.
 
 The selection script prefers the iPad Air 11-inch (M3), uses an available runtime, and logs the actual hardware/runtime plus whether it exactly matches Apple's device. If the available runtime differs, record that difference and finish validation on the reported OS before declaring the review issue resolved.
 
