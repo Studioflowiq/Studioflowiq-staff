@@ -11,12 +11,11 @@ name: Review member signs in and reaches their studio
     id: field-member-email
 - eraseText
 - inputText: ${MAESTRO_REVIEW_EMAIL}
-- swipe:
-    start: 50%, 50%
-    end: 50%, 25%
-    duration: 1000
-- waitForAnimationToEnd:
-    timeout: 3000
+- runFlow:
+    file: subflows/reveal-signin-control.yaml
+    env:
+      CONTROL_TEXT: '^Continue$'
+      FOLLOWING_CONTROL: '^First visit\? Set up with your invitation$'
 - assertVisible:
     text: '^Continue$'
     enabled: true
@@ -26,12 +25,11 @@ name: Review member signs in and reaches their studio
 - tapOn:
     id: field-password
 - inputText: ${MAESTRO_REVIEW_PASSWORD}
-- swipe:
-    start: 50%, 50%
-    end: 50%, 25%
-    duration: 1000
-- waitForAnimationToEnd:
-    timeout: 3000
+- runFlow:
+    file: subflows/reveal-signin-control.yaml
+    env:
+      CONTROL_TEXT: '^Sign in$'
+      FOLLOWING_CONTROL: '^First visit\? Set up with your invitation$'
 - assertVisible:
     text: '^Sign in$'
     enabled: true

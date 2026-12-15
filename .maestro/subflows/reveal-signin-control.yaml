@@ -1,0 +1,45 @@
+appId: com.studioflowiq.members
+name: Reveal a sign-in control above the keyboard
+---
+# The review viewport is x0–466/y75–413 while its keyboard is open.
+# x5% is inside the ScrollView but outside text fields, which start at x42.
+# A center swipe can be consumed by the focused secure text field.
+- swipe:
+    start: 5%, 50%
+    end: 5%, 25%
+    duration: 1000
+- waitForAnimationToEnd:
+    timeout: 3000
+- runFlow:
+    when:
+      visible:
+        id: '^inputView$'
+    commands:
+      # Maestro's above selector compares top edges. Requiring the following
+      # lower control above the keyboard also clears the whole target button.
+      # These are bounded, state-driven scrolls; the button is tapped once.
+      - repeat:
+          times: 2
+          while:
+            notVisible:
+              text: ${FOLLOWING_CONTROL}
+              above:
+                id: '^inputView$'
+          commands:
+            - swipe:
+                start: 5%, 50%
+                end: 5%, 25%
+                duration: 1000
+            - waitForAnimationToEnd:
+                timeout: 3000
+      - assertVisible:
+          text: ${FOLLOWING_CONTROL}
+          above:
+            id: '^inputView$'
+      - assertVisible:
+          text: ${CONTROL_TEXT}
+          above:
+            id: '^inputView$'
+- assertVisible:
+    text: ${CONTROL_TEXT}
+    enabled: true

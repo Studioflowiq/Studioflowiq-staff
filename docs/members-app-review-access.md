@@ -61,6 +61,16 @@ The harness now performs a normal upward swipe within the visible form before bo
 
 The inspected artifact is under `.qa/controls-run-7b197ac/tests/2026-12-15_074130/`, including `maestro.log` and the flow's `commands.json`, failure hierarchy, and screenshot. These diagnostic files are excluded from Git.
 
+## Fourth controls result: credential controls passed; invitation tap still covered
+
+Workflow `01a27a67-94b1-77e7-876d-2cf18acb6cd1` reused the same binary with source `06c627c1a8e1ed00de013270a801c3cc33d64127`. Both Continue transitions, exact email retention, password typing, and the disabled/enabled Sign in checks passed. The first Continue tap now landed at `(233,293)` within its exposed `y=269–317` bounds. The flow later failed because invitation setup did not open.
+
+The invitation attempt shows why the previous fixed center swipe was insufficient. It began at `(233,339)`, inside the focused password field's `[42,310][424,358]` bounds, and the form did not move. The invitation button remained at `[20,465][446,514]`; the subsequent tap at `(233,489)` landed in the keyboard's **g** key at `[211,481][257,537]`. The failure hierarchy contains 20 password-mask characters after a 19-character dummy password. No application crash occurred. The missing invitation field follows an intercepted tap, not evidence that the invitation handler failed.
+
+The shared test helper now swipes in the left form gutter: x5% is x23 on this simulator, inside the ScrollView's x0–466 bounds and outside the input fields' x42–424 bounds. It retains the same vertical range within the visible form. Before a keyboard-open tap, the helper requires the following lower control to be above the keyboard's `inputView` node; this ensures the complete intended button is exposed. This uses the actual Maestro selector behavior—`above` compares top edges—rather than assuming it checks an element's bottom edge. Up to two additional gutter scrolls are allowed only while that position condition is unmet. No tap is retried and no existing assertion is relaxed. Invitation opening also has an immediate **Close invitation setup** assertion and a pre-tap screenshot.
+
+The artifact is under `.qa/controls-run-06c627c/tests/2026-12-15_075505/`. The app, native configuration, dependencies, simulator binary, and compiled production build 23 are unchanged. The complete controls flow remains pending until the revised run passes; real authentication remains unverified.
+
 Retest `.eas/workflows/retest-members-review.yml` on the candidate branch with `build_id=aca950de-4e38-4336-926b-2983fd9069cb` and `run_authenticated=false`. This reuses the scene-fixed binary and explicitly skips real sign-in. The rest of the credential-controls sequence remains pending until that retest completes.
 
 ## Simulator verification
